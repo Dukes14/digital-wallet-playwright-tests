@@ -1,0 +1,17 @@
+{
+  "name": "digital-wallet-playwright-tests",
+  "version": "1.0.0",
+  "description": "Playwright + TypeScript automation framework with Extent-style HTML reporting",
+  "scripts": {
+    "test": "playwright test",
+    "test:one": "playwright test -g",
+    "report": "open reports/extent/index.html",
+    "typecheck": "tsc --noEmit"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2"
+  }
+}
