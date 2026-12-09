@@ -1,15 +1,156 @@
-# Digital Wallet - Playwright automation framework
+# qta-ws-selenium-to-playwright
+> Sequential migration of a Selenium framework to Playwright with execution, accuracy scoring and a report.
+> Workspace bundling the **qta-qe-selenium-playwright-migration-harness** harness.
 
-Playwright + TypeScript, Page Object Model, fixtures, and an Extent-style HTML report (`reports/extent/index.html`, plus `results.json`).
+## Open in your editor
+
+This package works with both editors out of the box:
+
+- **Claude Code** — open this folder; the slash commands below activate automatically.
+- **VS Code + GitHub Copilot** — same workflow (uses `.github/prompts/`).
+
+## Run the full pipeline
 
 ```
-npm install
-npx playwright install chromium     # or set BROWSER_CHANNEL=chrome to use installed Chrome
-# start the app first: (cd ../digital-wallet-app && npm start)
-BROWSER_CHANNEL=chrome npm test
-npm run report
+/qta-qe-selenium-playwright-migration-harness
 ```
-Run one test: `npx playwright test -g TC03`. Tags: `@smoke`.
 
-Layout: `src/pages` page objects - `src/fixtures` base test + data reset - `src/reporters` Extent-style reporter - `tests` specs.
-Test titles start with TCnn, which maps to JIRA test cases WAL-TC (see `jira_seed`).
+This invokes the master orchestrator and walks every configured phase in order, pausing for human review between major handoffs.
+
+## Run a single phase
+
+| Phase | Slash command | Tasks inside |
+|---|---|---|
+| Define | `/qta-qe-selenium-playwright-migration-harness-define` | `/qta_inventory_source_tests_task`, `/qta_order_and_waves_task` |
+| Plan | `/qta-qe-selenium-playwright-migration-harness-plan` | `/qta_analyse_target_framework_task`, `/qta_mapping_plan_task` |
+| Build | `/qta-qe-selenium-playwright-migration-harness-build` | `/qta_migrate_shared_components_task`, `/qta_convert_next_test_task`, `/qta_commit_and_push_task` |
+| Verify | `/qta-qe-selenium-playwright-migration-harness-verify` | `/qta_execute_tests_task`, `/qta_accuracy_assessment_task`, `/qta_heal_and_retry_task` |
+| Learn | `/qta-qe-selenium-playwright-migration-harness-learn` | `/qta_migration_report_task`, `/qta_lessons_task` |
+
+## Tasks reference
+
+### Define
+
+#### `/qta_inventory_source_tests_task`
+
+**Persona**: `qta_migration_analyst_agent`
+
+Inventory tests, shared code and special constructs in the Selenium source.
+
+#### `/qta_order_and_waves_task`
+
+**Persona**: `qta_migration_analyst_agent`
+
+Create the sequential migration queue in waves.
+
+### Plan
+
+#### `/qta_analyse_target_framework_task`
+
+**Persona**: `qta_target_framework_agent`
+
+Describe the destination framework conventions and gaps.
+
+#### `/qta_mapping_plan_task`
+
+**Persona**: `qta_target_framework_agent`
+
+Prepare the mapping plan for shared components and special constructs.
+
+### Build
+
+#### `/qta_migrate_shared_components_task`
+
+**Persona**: `qta_migration_engineer_agent`
+
+Migrate base classes, page objects and helpers in queue order.
+
+#### `/qta_convert_next_test_task`
+
+**Persona**: `qta_migration_engineer_agent`
+
+Convert exactly one test: the next PENDING item.
+
+#### `/qta_commit_and_push_task`
+
+**Persona**: `qta_migration_engineer_agent`
+
+Commit and push the item after verification passes.
+
+### Verify
+
+#### `/qta_execute_tests_task`
+
+**Persona**: `qta_execution_agent`
+
+Run the source test and the converted test.
+
+#### `/qta_accuracy_assessment_task`
+
+**Persona**: `qta_conversion_accuracy_agent`
+
+Score the conversion.
+
+#### `/qta_heal_and_retry_task`
+
+**Persona**: `qta_migration_engineer_agent`
+
+Heal locator, wait or data problems and re-verify (maximum 3 attempts per item).
+
+### Learn
+
+#### `/qta_migration_report_task`
+
+**Persona**: `qta_report_agent`
+
+Build the consolidated report.
+
+#### `/qta_lessons_task`
+
+**Persona**: `qta_target_framework_agent`
+
+Capture new mapping rules and recurring fixes.
+
+## Personas
+
+This package loads 6 specialist personas:
+
+- **qta_migration_analyst_agent** — Scans the Selenium source and plans the migration order.
+- **qta_target_framework_agent** — Studies the destination Playwright framework and prepares the mapping plan.
+- **qta_migration_engineer_agent** — Converts one test at a time, heals failures and commits each item.
+- **qta_execution_agent** — Runs the source test and the converted test and returns results.
+- **qta_conversion_accuracy_agent** — Scores how faithfully a conversion reproduces the source test.
+- **qta_report_agent** — Builds the consolidated migration report.
+
+## SDLC dashboard
+
+After each phase completes, the dashboard at `docs/sdlc/qta-ws-selenium-to-playwright-dashboard/index.html` updates with the phase's output. Open it in your browser to follow progress through a clickable stepper.
+
+
+## Auto-sync to git
+
+Each phase orchestrator commits and pushes to `main` after it finishes — see the recipe inside any `.claude/commands/qta-qe-selenium-playwright-migration-harness-<phase>.md` file. Rules:
+
+- Target branch is always `main` — never `--force`, never `--no-verify`.
+- On rebase conflict, the orchestrator aborts and surfaces the conflict to you.
+- If the remote isn't reachable (offline / auth issue), the local commit is kept and you're told to push manually.
+
+## Pre-flight check (run once after cloning)
+
+```bash
+bash scripts/check-git-setup.sh
+```
+
+Verifies five things before any phase runs:
+1. You're inside a git repo
+2. `origin` remote points at the workspace's git URL
+3. You're on the `main` branch
+4. Working tree is clean
+5. `git push --dry-run origin main` works (credentials are configured)
+
+Catch setup problems early instead of after burning agent time on a phase that will fail to push.
+
+
+---
+
+Generated by **Harness Builder** · Infosys Topaz Fabric.

@@ -1,0 +1,34 @@
+{
+  "repo_url": "https://github.com/Dukes14/digital-wallet-selenium-tests.git",
+  "created_at": "2026-12-09T16:29:39.938992+00:00",
+  "node_count": 68,
+  "edge_count": 144,
+  "community_count": 8,
+  "god_nodes": [
+    {
+      "id": "src_test_java_com_qat_wallet_pages_dashboardpage_dashboardpage",
+      "label": "DashboardPage",
+      "degree": 19
+    },
+    {
+      "id": "src_test_java_com_qat_wallet_pages_loginpage_loginpage",
+      "label": "LoginPage",
+      "degree": 17
+    },
+    {
+      "id": "src_test_java_com_qat_wallet_tests_wallettests_wallettests",
+      "label": "WalletTests",
+      "degree": 10
+    },
+    {
+      "id": "src_test_java_com_qat_wallet_base_basetest_basetest",
+      "label": "BaseTest",
+      "degree": 6
+    },
+    {
+      "id": "pkg_com_qat_wallet_digital_wallet_selenium_tests",
+      "label": "com.qat.wallet:digital-wallet-selenium-tests",
+      "degree": 0
+    }
+  ]
+}

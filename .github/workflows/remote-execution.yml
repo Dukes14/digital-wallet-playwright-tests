@@ -1,0 +1,157 @@
+name: Remote Execution - qta-ws-selenium-to-playwright
+
+on:
+  workflow_dispatch:
+    inputs:
+      phase:
+        description: 'Phase to execute (maps to .github/prompts/<phase>.prompt.md)'
+        required: true
+        type: string
+      branch:
+        description: 'Branch to run on'
+        required: false
+        default: 'main'
+        type: string
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+
+jobs:
+  trigger-copilot:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Read Phase Prompt
+        id: prompt
+        run: |
+          PHASE="${{ github.event.inputs.phase }}"
+          PROMPT_FILE=".github/prompts/${PHASE}.prompt.md"
+
+          if [ ! -f "$PROMPT_FILE" ]; then
+            echo "::error::No prompt file found at $PROMPT_FILE"
+            echo "Available prompts:"
+            ls .github/prompts/ 2>/dev/null || echo "(none)"
+            exit 1
+          fi
+
+          echo "prompt_file=$PROMPT_FILE" >> $GITHUB_OUTPUT
+          echo "phase=$PHASE" >> $GITHUB_OUTPUT
+
+          # Base64 encode the prompt content to avoid heredoc delimiter issues
+          ENCODED=$(base64 -w 0 "$PROMPT_FILE" 2>/dev/null || base64 "$PROMPT_FILE" | tr -d '\n')
+          echo "prompt_b64=$ENCODED" >> $GITHUB_OUTPUT
+
+      - name: Gather Agent Context
+        id: context
+        run: |
+          # Auto-resolve agent
+          AGENT_FILE=$(ls .github/agents/*.md 2>/dev/null | head -1)
+          if [ -n "$AGENT_FILE" ]; then
+            AGENT_NAME=$(basename "$AGENT_FILE" .md)
+            # Personas are emitted as `<name>.agent.md`; strip the trailing
+            # `.agent` so the issue body shows a clean agent name.
+            AGENT_NAME=${AGENT_NAME%.agent}
+            echo "agent_name=$AGENT_NAME" >> $GITHUB_OUTPUT
+            # Base64 encode agent instructions
+            AGENT_B64=$(base64 -w 0 "$AGENT_FILE" 2>/dev/null || base64 "$AGENT_FILE" | tr -d '\n')
+            echo "agent_b64=$AGENT_B64" >> $GITHUB_OUTPUT
+          else
+            echo "agent_name=default" >> $GITHUB_OUTPUT
+            echo "agent_b64=" >> $GITHUB_OUTPUT
+          fi
+
+          # List available skills. Skills are emitted as DIRECTORIES under
+          # .github/skills/<slug>/, so list immediate subdirectories rather
+          # than top-level *.md files (which never exist).
+          SKILLS=""
+          for d in .github/skills/*/; do
+            [ -d "$d" ] || continue
+            name=$(basename "$d")
+            SKILLS="$SKILLS- $name\n"
+          done
+          echo "skills=$SKILLS" >> $GITHUB_OUTPUT
+
+      - name: Create Issue for Copilot
+        id: create_issue
+        uses: actions/github-script@v7
+        env:
+          PHASE: ${{ github.event.inputs.phase }}
+          BRANCH: ${{ github.event.inputs.branch }}
+          PROMPT_B64: ${{ steps.prompt.outputs.prompt_b64 }}
+          AGENT_B64: ${{ steps.context.outputs.agent_b64 }}
+        with:
+          script: |
+            const phase = process.env.PHASE;
+            const branch = process.env.BRANCH || 'main';
+            const promptB64 = process.env.PROMPT_B64 || '';
+            const promptContent = promptB64 ? Buffer.from(promptB64, 'base64').toString('utf-8') : 'No prompt content found';
+            const agentB64 = process.env.AGENT_B64 || '';
+            const agentInstructions = agentB64 ? Buffer.from(agentB64, 'base64').toString('utf-8') : '';
+            const agentName = '${{ steps.context.outputs.agent_name }}';
+            const skills = '${{ steps.context.outputs.skills }}';
+
+            let issueBody = `## Phase: ${phase}\n\n`;
+            issueBody += `**Workspace:** qta-ws-selenium-to-playwright\n`;
+            issueBody += `**Agent:** ${agentName}\n`;
+            issueBody += `**Target Branch:** ${branch}\n\n`;
+            issueBody += `---\n\n`;
+            issueBody += `## Task\n\n`;
+            issueBody += promptContent + '\n\n';
+            issueBody += `---\n\n`;
+
+            if (agentInstructions) {
+              issueBody += `## Agent Instructions\n\n`;
+              issueBody += agentInstructions + '\n\n';
+              issueBody += `---\n\n`;
+            }
+
+            if (skills) {
+              issueBody += `## Available Skills\n\n`;
+              issueBody += skills.replace(/\\n/g, '\n') + '\n\n';
+              issueBody += `---\n\n`;
+            }
+
+            issueBody += `## References\n\n`;
+            issueBody += `- Copilot instructions: \`.github/copilot-instructions.md\`\n`;
+            issueBody += `- Agent definition: \`.github/agents/\`\n`;
+            issueBody += `- Skills: \`.github/skills/\`\n`;
+            issueBody += `- Prompts: \`.github/prompts/\`\n\n`;
+            issueBody += `Please implement the requirements above following the repository conventions.`;
+
+            // Create issue with Copilot Cloud Agent auto-assigned
+            const issue = await github.request('POST /repos/{owner}/{repo}/issues', {
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              title: `[Copilot] ${phase} - qta-ws-selenium-to-playwright`,
+              body: issueBody,
+              labels: ['copilot', phase],
+              assignees: ['copilot-swe-agent[bot]'],
+              agent_assignment: {
+                target_repo: `${context.repo.owner}/${context.repo.repo}`,
+                base_branch: branch,
+                custom_instructions: '',
+                custom_agent: '',
+                model: '',
+              },
+            });
+
+            core.setOutput('issue_number', issue.data.number);
+            core.setOutput('issue_url', issue.data.html_url);
+            core.info(`Created issue #${issue.data.number} with Copilot assigned: ${issue.data.html_url}`);
+
+      - name: Summary
+        run: |
+          echo "## Copilot Agent Triggered" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "| Field | Value |" >> $GITHUB_STEP_SUMMARY
+          echo "|-------|-------|" >> $GITHUB_STEP_SUMMARY
+          echo "| Workspace | qta-ws-selenium-to-playwright |" >> $GITHUB_STEP_SUMMARY
+          echo "| Phase | ${{ github.event.inputs.phase }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Issue | [#${{ steps.create_issue.outputs.issue_number }}](${{ steps.create_issue.outputs.issue_url }}) |" >> $GITHUB_STEP_SUMMARY
+          echo "| Agent | ${{ steps.context.outputs.agent_name }} |" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "Copilot Coding Agent will pick up the issue and create a PR." >> $GITHUB_STEP_SUMMARY

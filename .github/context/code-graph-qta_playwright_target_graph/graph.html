@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Knowledge Graph</title>
+<script src="https://d3js.org/d3.v7.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{display:flex;height:100vh;background:#0d1117;color:#e6edf3;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;overflow:hidden}
+#sidebar{width:280px;min-width:280px;background:#161b22;border-right:1px solid #30363d;display:flex;flex-direction:column;overflow:hidden}
+#sh{padding:14px 16px;background:#21262d;border-bottom:1px solid #30363d}
+.sr{display:flex}
+.sv{text-align:center;flex:1;border-right:1px solid #30363d;padding:5px 0}
+.sv:last-child{border-right:none}
+.sv-n{font-size:16px;font-weight:700;color:#58a6ff}
+.sv-l{font-size:9px;color:#8b949e;text-transform:uppercase;letter-spacing:.4px}
+#sb{flex:1;overflow-y:auto;padding:12px 12px 20px}
+.st{font-size:10px;font-weight:600;text-transform:uppercase;color:#6e7681;letter-spacing:.6px;margin:14px 0 6px}
+.st:first-child{margin-top:0}
+.br{display:flex;gap:6px;margin-bottom:8px}
+.btn{padding:4px 10px;font-size:11px;background:#21262d;border:1px solid #30363d;border-radius:4px;color:#e6edf3;cursor:pointer;flex:1}
+.btn:hover{background:#30363d}
+.cr{display:flex;align-items:center;gap:7px;padding:5px 4px;cursor:pointer;border-radius:4px}
+.cr:hover{background:#21262d}
+.cr input[type=checkbox]{cursor:pointer;width:12px;height:12px}
+.cd{width:9px;height:9px;border-radius:50%;flex-shrink:0}
+.cn{font-size:11px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#e6edf3}
+.cc{font-size:10px;color:#8b949e}
+#nd{background:#21262d;border:1px solid #30363d;border-radius:6px;padding:10px;margin-top:4px;display:none}
+#ndl{font-size:12px;font-weight:600;color:#f0f6fc;margin-bottom:8px;word-break:break-all}
+.dr{font-size:11px;color:#8b949e;margin:4px 0;line-height:1.4}
+.dv{color:#c9d1d9}
+#main{flex:1;position:relative;overflow:hidden;background:#0d1117}
+svg{width:100%;height:100%;display:block}
+.lnk{stroke:#30363d;stroke-opacity:.5;fill:none}
+.lnk.hi{stroke:#58a6ff;stroke-opacity:.9}
+.nc{cursor:pointer}
+.nl{font-size:9px;fill:#6e7681;pointer-events:none;user-select:none}
+.nc.hi{stroke:#f0f6fc !important;stroke-width:2.5px !important}
+.nc.dim{opacity:.12}
+.nl.dim{opacity:0}
+.nl.hi{fill:#f0f6fc;font-size:11px;font-weight:500}
+#tip{position:fixed;background:#21262d;border:1px solid #30363d;border-radius:6px;padding:8px 12px;font-size:12px;pointer-events:none;display:none;max-width:230px;z-index:999;line-height:1.5;color:#e6edf3;box-shadow:0 4px 12px rgba(0,0,0,.5)}
+#ctrl{position:absolute;bottom:16px;right:16px;display:flex;flex-direction:column;gap:4px}
+.cb{width:30px;height:30px;background:rgba(33,38,45,.9);border:1px solid #30363d;border-radius:6px;color:#e6edf3;font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.cb:hover{background:#30363d}
+</style>
+</head>
+<body>
+<div id="sidebar">
+  <div id="sh">
+    <div class="sr">
+      <div class="sv"><div class="sv-n" id="sn">—</div><div class="sv-l">Nodes</div></div>
+      <div class="sv"><div class="sv-n" id="se">—</div><div class="sv-l">Edges</div></div>
+      <div class="sv"><div class="sv-n" id="sc">—</div><div class="sv-l">Communities</div></div>
+    </div>
+  </div>
+  <div id="sb">
+    <div class="st">Communities</div>
+    <div class="br">
+      <button class="btn" id="ba">All</button>
+      <button class="btn" id="bn">None</button>
+    </div>
+    <div id="cl"></div>
+    <div class="st">Selected Node</div>
+    <div id="nd">
+      <div id="ndl"></div>
+      <div class="dr">ID: <span class="dv" id="di"></span></div>
+      <div class="dr">Type: <span class="dv" id="dt"></span></div>
+      <div class="dr">Community: <span class="dv" id="dc"></span></div>
+      <div class="dr">Degree: <span class="dv" id="dd"></span></div>
+    </div>
+  </div>
+</div>
+<div id="main">
+  <svg id="gs"><g id="gg"></g></svg>
+  <div id="tip"></div>
+  <div id="ctrl">
+    <button class="cb" id="bzi" title="Zoom in">+</button>
+    <button class="cb" id="bzo" title="Zoom out">−</button>
+    <button class="cb" id="bfi" title="Fit">⊞</button>
+  </div>
+</div>
+<script>
+const DATA = {"nodes":[{"id":"package","label":"package.json","type":"unknown","community":2,"community_label":"package.json"},{"id":"package_name","label":"name","type":"unknown","community":2,"community_label":"package.json"},{"id":"package_version","label":"version","type":"unknown","community":2,"community_label":"package.json"},{"id":"package_description","label":"description","type":"unknown","community":2,"community_label":"package.json"},{"id":"package_scripts","label":"scripts","type":"unknown","community":6,"community_label":"scripts"},{"id":"package_scripts_test","label":"test","type":"unknown","community":6,"community_label":"scripts"},{"id":"package_scripts_test_one","label":"test:one","type":"unknown","community":6,"community_label":"scripts"},{"id":"package_scripts_report","label":"report","type":"unknown","community":6,"community_label":"scripts"},{"id":"package_scripts_typecheck","label":"typecheck","type":"unknown","community":6,"community_label":"scripts"},{"id":"package_license","label":"license","type":"unknown","community":2,"community_label":"package.json"},{"id":"package_devdependencies","label":"devDependencies","type":"unknown","community":2,"community_label":"package.json"},{"id":"package_devdependencies_playwright_test","label":"@playwright/test@^1.65.2","type":"unknown","community":2,"community_label":"package.json"},{"id":"ref_playwright_test","label":"@playwright/test","type":"unknown","community":0,"community_label":"base.ts"},{"id":"package_devdependencies_types_node","label":"@types/node@^26.6.11","type":"unknown","community":2,"community_label":"package.json"},{"id":"ref_types_node","label":"@types/node","type":"unknown","community":2,"community_label":"package.json"},{"id":"package_devdependencies_typescript","label":"typescript@^7.0.2","type":"unknown","community":2,"community_label":"package.json"},{"id":"ref_typescript","label":"typescript","type":"unknown","community":2,"community_label":"package.json"},{"id":"playwright_config","label":"playwright.config.ts","type":"unknown","community":0,"community_label":"base.ts"},{"id":"src_fixtures_base","label":"base.ts","type":"unknown","community":0,"community_label":"base.ts"},{"id":"src_fixtures_base_fixtures","label":"Fixtures","type":"unknown","community":0,"community_label":"base.ts"},{"id":"src_fixtures_base_test","label":"test","type":"unknown","community":0,"community_label":"base.ts"},{"id":"src_pages_dashboardpage","label":"DashboardPage.ts","type":"unknown","community":0,"community_label":"base.ts"},{"id":"src_pages_dashboardpage_dashboardpage","label":"DashboardPage","type":"unknown","community":5,"community_label":"DashboardPage"},{"id":"src_pages_dashboardpage_dashboardpage_constructor","label":".constructor()","type":"unknown","community":5,"community_label":"DashboardPage"},{"id":"src_pages_dashboardpage_dashboardpage_expectwelcome","label":".expectWelcome()","type":"unknown","community":5,"community_label":"DashboardPage"},{"id":"src_pages_dashboardpage_dashboardpage_expectbalance","label":".expectBalance()","type":"unknown","community":5,"community_label":"DashboardPage"},{"id":"src_pages_dashboardpage_dashboardpage_transfer","label":".transfer()","type":"unknown","community":5,"community_label":"DashboardPage"},{"id":"src_pages_dashboardpage_dashboardpage_expecttransfermessage","label":".expectTransferMessage()","type":"unknown","community":5,"community_label":"DashboardPage"},{"id":"src_pages_dashboardpage_dashboardpage_logout","label":".logout()","type":"unknown","community":5,"community_label":"DashboardPage"},{"id":"src_pages_dashboardpage_dashboardpage_historyrows","label":".historyRows()","type":"unknown","community":5,"community_label":"DashboardPage"},{"id":"src_pages_loginpage","label":"LoginPage.ts","type":"unknown","community":0,"community_label":"base.ts"},{"id":"src_pages_loginpage_loginpage","label":"LoginPage","type":"unknown","community":0,"community_label":"base.ts"},{"id":"src_pages_loginpage_loginpage_constructor","label":".constructor()","type":"unknown","community":0,"community_label":"base.ts"},{"id":"src_pages_loginpage_loginpage_open","label":".open()","type":"unknown","community":0,"community_label":"base.ts"},{"id":"src_pages_loginpage_loginpage_login","label":".login()","type":"unknown","community":0,"community_label":"base.ts"},{"id":"src_pages_loginpage_loginpage_expecterror","label":".expectError()","type":"unknown","community":0,"community_label":"base.ts"},{"id":"src_reporters_extentreporter","label":"extentReporter.ts","type":"unknown","community":3,"community_label":"extentReporter.ts"},{"id":"src_reporters_extentreporter_row","label":"Row","type":"unknown","community":3,"community_label":"extentReporter.ts"},{"id":"src_reporters_extentreporter_esc","label":"esc()","type":"unknown","community":3,"community_label":"extentReporter.ts"},{"id":"src_reporters_extentreporter_extentreporter","label":"ExtentReporter","type":"unknown","community":3,"community_label":"extentReporter.ts"},{"id":"src_reporters_extentreporter_extentreporter_constructor","label":".constructor()","type":"unknown","community":3,"community_label":"extentReporter.ts"},{"id":"src_reporters_extentreporter_extentreporter_onbegin","label":".onBegin()","type":"unknown","community":3,"community_label":"extentReporter.ts"},{"id":"src_reporters_extentreporter_extentreporter_ontestend","label":".onTestEnd()","type":"unknown","community":3,"community_label":"extentReporter.ts"},{"id":"src_reporters_extentreporter_extentreporter_onend","label":".onEnd()","type":"unknown","community":3,"community_label":"extentReporter.ts"},{"id":"src_utils_testdata","label":"testData.ts","type":"unknown","community":0,"community_label":"base.ts"},{"id":"src_utils_testdata_users","label":"users","type":"unknown","community":0,"community_label":"base.ts"},{"id":"tests_wallet_spec","label":"wallet.spec.ts","type":"unknown","community":0,"community_label":"base.ts"},{"id":"tsconfig","label":"tsconfig.json","type":"unknown","community":4,"community_label":"compilerOptions"},{"id":"tsconfig_compileroptions","label":"compilerOptions","type":"unknown","community":4,"community_label":"compilerOptions"},{"id":"tsconfig_compileroptions_target","label":"target","type":"unknown","community":4,"community_label":"compilerOptions"},{"id":"tsconfig_compileroptions_module","label":"module","type":"unknown","community":4,"community_label":"compilerOptions"},{"id":"tsconfig_compileroptions_strict","label":"strict","type":"unknown","community":4,"community_label":"compilerOptions"},{"id":"tsconfig_compileroptions_esmoduleinterop","label":"esModuleInterop","type":"unknown","community":4,"community_label":"compilerOptions"},{"id":"tsconfig_compileroptions_skiplibcheck","label":"skipLibCheck","type":"unknown","community":4,"community_label":"compilerOptions"},{"id":"tsconfig_compileroptions_types","label":"types","type":"unknown","community":4,"community_label":"compilerOptions"},{"id":"tsconfig_compileroptions_outdir","label":"outDir","type":"unknown","community":4,"community_label":"compilerOptions"},{"id":"tsconfig_include","label":"include","type":"unknown","community":4,"community_label":"compilerOptions"},{"id":"playwright_automation_framework","label":"Playwright Automation Framework","type":"module","community":1,"community_label":"Playwright Automation Framework"},{"id":"playwright","label":"Playwright","type":"component","community":1,"community_label":"Playwright Automation Framework"},{"id":"typescript","label":"TypeScript","type":"component","community":1,"community_label":"Playwright Automation Framework"},{"id":"page_object_model","label":"Page Object Model","type":"concept","community":1,"community_label":"Playwright Automation Framework"},{"id":"fixtures","label":"Fixtures","type":"component","community":1,"community_label":"Playwright Automation Framework"},{"id":"extent_html_reporter","label":"Extent-style HTML Reporter","type":"component","community":1,"community_label":"Playwright Automation Framework"},{"id":"reports_extent_index","label":"reports/extent/index.html","type":"data","community":1,"community_label":"Playwright Automation Framework"},{"id":"results_json","label":"results.json","type":"data","community":1,"community_label":"Playwright Automation Framework"},{"id":"src_pages","label":"src/pages","type":"module","community":1,"community_label":"Playwright Automation Framework"},{"id":"src_fixtures","label":"src/fixtures","type":"module","community":1,"community_label":"Playwright Automation Framework"},{"id":"src_reporters","label":"src/reporters","type":"module","community":1,"community_label":"Playwright Automation Framework"},{"id":"tests","label":"tests","type":"module","community":7,"community_label":"tests"},{"id":"base_test","label":"Base Test","type":"component","community":1,"community_label":"Playwright Automation Framework"},{"id":"data_reset","label":"Data Reset","type":"process","community":1,"community_label":"Playwright Automation Framework"},{"id":"digital_wallet_app","label":"Digital Wallet App","type":"service","community":1,"community_label":"Playwright Automation Framework"},{"id":"browser_channel","label":"BROWSER_CHANNEL","type":"component","community":8,"community_label":"BROWSER_CHANNEL"},{"id":"chromium","label":"Chromium","type":"component","community":8,"community_label":"BROWSER_CHANNEL"},{"id":"chrome","label":"Chrome","type":"component","community":8,"community_label":"BROWSER_CHANNEL"},{"id":"smoke_tag","label":"@smoke Tag","type":"concept","community":7,"community_label":"tests"},{"id":"jira_seed","label":"jira_seed","type":"data","community":7,"community_label":"tests"},{"id":"wal_tc","label":"WAL-TC JIRA Test Cases","type":"concept","community":7,"community_label":"tests"},{"id":"ref_fs","label":"ref_fs","type":"external","community":3,"community_label":"extentReporter.ts"},{"id":"ref_path","label":"ref_path","type":"external","community":3,"community_label":"extentReporter.ts"},{"id":"src_fixtures_base_expect","label":"src_fixtures_base_expect","type":"external","community":0,"community_label":"base.ts"}],"edges":[{"source":"package","target":"package_description","relationship":"related_to"},{"source":"package","target":"package_devdependencies","relationship":"related_to"},{"source":"package","target":"package_license","relationship":"related_to"},{"source":"package","target":"package_name","relationship":"related_to"},{"source":"package","target":"package_scripts","relationship":"related_to"},{"source":"package","target":"package_version","relationship":"related_to"},{"source":"package","target":"ref_playwright_test","relationship":"related_to"},{"source":"package","target":"ref_types_node","relationship":"related_to"},{"source":"package","target":"ref_typescript","relationship":"related_to"},{"source":"package_scripts","target":"package_scripts_report","relationship":"related_to"},{"source":"package_scripts","target":"package_scripts_test","relationship":"related_to"},{"source":"package_scripts","target":"package_scripts_test_one","relationship":"related_to"},{"source":"package_scripts","target":"package_scripts_typecheck","relationship":"related_to"},{"source":"package_devdependencies","target":"package_devdependencies_playwright_test","relationship":"related_to"},{"source":"package_devdependencies","target":"package_devdependencies_types_node","relationship":"related_to"},{"source":"package_devdependencies","target":"package_devdependencies_typescript","relationship":"related_to"},{"source":"package_devdependencies_playwright_test","target":"ref_playwright_test","relationship":"related_to"},{"source":"ref_playwright_test","target":"playwright_config","relationship":"related_to"},{"source":"ref_playwright_test","target":"src_fixtures_base","relationship":"related_to"},{"source":"ref_playwright_test","target":"src_pages_dashboardpage","relationship":"related_to"},{"source":"ref_playwright_test","target":"src_pages_loginpage","relationship":"related_to"},{"source":"ref_playwright_test","target":"src_reporters_extentreporter","relationship":"related_to"},{"source":"package_devdependencies_types_node","target":"ref_types_node","relationship":"related_to"},{"source":"package_devdependencies_typescript","target":"ref_typescript","relationship":"related_to"},{"source":"src_fixtures_base","target":"src_fixtures_base_fixtures","relationship":"related_to"},{"source":"src_fixtures_base","target":"src_fixtures_base_test","relationship":"related_to"},{"source":"src_fixtures_base","target":"src_pages_dashboardpage","relationship":"related_to"},{"source":"src_fixtures_base","target":"src_pages_dashboardpage_dashboardpage","relationship":"related_to"},{"source":"src_fixtures_base","target":"src_pages_loginpage","relationship":"related_to"},{"source":"src_fixtures_base","target":"src_pages_loginpage_loginpage","relationship":"related_to"},{"source":"src_fixtures_base","target":"tests_wallet_spec","relationship":"related_to"},{"source":"src_fixtures_base_test","target":"src_pages_dashboardpage_dashboardpage","relationship":"related_to"},{"source":"src_fixtures_base_test","target":"src_pages_loginpage_loginpage","relationship":"related_to"},{"source":"src_fixtures_base_test","target":"tests_wallet_spec","relationship":"related_to"},{"source":"src_pages_dashboardpage","target":"src_pages_dashboardpage_dashboardpage","relationship":"related_to"},{"source":"src_pages_dashboardpage_dashboardpage","target":"src_pages_dashboardpage_dashboardpage_constructor","relationship":"related_to"},{"source":"src_pages_dashboardpage_dashboardpage","target":"src_pages_dashboardpage_dashboardpage_expectbalance","relationship":"related_to"},{"source":"src_pages_dashboardpage_dashboardpage","target":"src_pages_dashboardpage_dashboardpage_expecttransfermessage","relationship":"related_to"},{"source":"src_pages_dashboardpage_dashboardpage","target":"src_pages_dashboardpage_dashboardpage_expectwelcome","relationship":"related_to"},{"source":"src_pages_dashboardpage_dashboardpage","target":"src_pages_dashboardpage_dashboardpage_historyrows","relationship":"related_to"},{"source":"src_pages_dashboardpage_dashboardpage","target":"src_pages_dashboardpage_dashboardpage_logout","relationship":"related_to"},{"source":"src_pages_dashboardpage_dashboardpage","target":"src_pages_dashboardpage_dashboardpage_transfer","relationship":"related_to"},{"source":"src_pages_loginpage","target":"src_pages_loginpage_loginpage","relationship":"related_to"},{"source":"src_pages_loginpage_loginpage","target":"src_pages_loginpage_loginpage_constructor","relationship":"related_to"},{"source":"src_pages_loginpage_loginpage","target":"src_pages_loginpage_loginpage_expecterror","relationship":"related_to"},{"source":"src_pages_loginpage_loginpage","target":"src_pages_loginpage_loginpage_login","relationship":"related_to"},{"source":"src_pages_loginpage_loginpage","target":"src_pages_loginpage_loginpage_open","relationship":"related_to"},{"source":"src_reporters_extentreporter","target":"ref_fs","relationship":"related_to"},{"source":"src_reporters_extentreporter","target":"ref_path","relationship":"related_to"},{"source":"src_reporters_extentreporter","target":"src_reporters_extentreporter_esc","relationship":"related_to"},{"source":"src_reporters_extentreporter","target":"src_reporters_extentreporter_extentreporter","relationship":"related_to"},{"source":"src_reporters_extentreporter","target":"src_reporters_extentreporter_row","relationship":"related_to"},{"source":"src_reporters_extentreporter_esc","target":"src_reporters_extentreporter_extentreporter_onend","relationship":"related_to"},{"source":"src_reporters_extentreporter_extentreporter","target":"src_reporters_extentreporter_extentreporter_constructor","relationship":"related_to"},{"source":"src_reporters_extentreporter_extentreporter","target":"src_reporters_extentreporter_extentreporter_onbegin","relationship":"related_to"},{"source":"src_reporters_extentreporter_extentreporter","target":"src_reporters_extentreporter_extentreporter_onend","relationship":"related_to"},{"source":"src_reporters_extentreporter_extentreporter","target":"src_reporters_extentreporter_extentreporter_ontestend","relationship":"related_to"},{"source":"src_utils_testdata","target":"src_utils_testdata_users","relationship":"related_to"},{"source":"src_utils_testdata","target":"tests_wallet_spec","relationship":"related_to"},{"source":"src_utils_testdata_users","target":"tests_wallet_spec","relationship":"related_to"},{"source":"tests_wallet_spec","target":"src_fixtures_base_expect","relationship":"related_to"},{"source":"tsconfig","target":"tsconfig_compileroptions","relationship":"related_to"},{"source":"tsconfig","target":"tsconfig_include","relationship":"related_to"},{"source":"tsconfig_compileroptions","target":"tsconfig_compileroptions_esmoduleinterop","relationship":"related_to"},{"source":"tsconfig_compileroptions","target":"tsconfig_compileroptions_module","relationship":"related_to"},{"source":"tsconfig_compileroptions","target":"tsconfig_compileroptions_outdir","relationship":"related_to"},{"source":"tsconfig_compileroptions","target":"tsconfig_compileroptions_skiplibcheck","relationship":"related_to"},{"source":"tsconfig_compileroptions","target":"tsconfig_compileroptions_strict","relationship":"related_to"},{"source":"tsconfig_compileroptions","target":"tsconfig_compileroptions_target","relationship":"related_to"},{"source":"tsconfig_compileroptions","target":"tsconfig_compileroptions_types","relationship":"related_to"},{"source":"playwright_automation_framework","target":"digital_wallet_app","relationship":"related_to"},{"source":"playwright_automation_framework","target":"extent_html_reporter","relationship":"related_to"},{"source":"playwright_automation_framework","target":"fixtures","relationship":"related_to"},{"source":"playwright_automation_framework","target":"page_object_model","relationship":"related_to"},{"source":"playwright_automation_framework","target":"playwright","relationship":"related_to"},{"source":"playwright_automation_framework","target":"src_fixtures","relationship":"related_to"},{"source":"playwright_automation_framework","target":"src_pages","relationship":"related_to"},{"source":"playwright_automation_framework","target":"src_reporters","relationship":"related_to"},{"source":"playwright_automation_framework","target":"tests","relationship":"related_to"},{"source":"playwright_automation_framework","target":"typescript","relationship":"related_to"},{"source":"page_object_model","target":"src_pages","relationship":"related_to"},{"source":"extent_html_reporter","target":"reports_extent_index","relationship":"related_to"},{"source":"extent_html_reporter","target":"results_json","relationship":"related_to"},{"source":"extent_html_reporter","target":"src_reporters","relationship":"related_to"},{"source":"src_fixtures","target":"base_test","relationship":"related_to"},{"source":"src_fixtures","target":"data_reset","relationship":"related_to"},{"source":"tests","target":"smoke_tag","relationship":"related_to"},{"source":"tests","target":"wal_tc","relationship":"related_to"},{"source":"browser_channel","target":"chrome","relationship":"related_to"},{"source":"browser_channel","target":"chromium","relationship":"related_to"},{"source":"jira_seed","target":"wal_tc","relationship":"related_to"}],"communities":[{"id":0,"label":"base.ts","size":16},{"id":1,"label":"Playwright Automation Framework","size":14},{"id":2,"label":"package.json","size":11},{"id":3,"label":"extentReporter.ts","size":10},{"id":4,"label":"compilerOptions","size":10},{"id":5,"label":"DashboardPage","size":8},{"id":6,"label":"scripts","size":5},{"id":7,"label":"tests","size":4},{"id":8,"label":"BROWSER_CHANNEL","size":3}],"repo_url":"https://github.com/Dukes14/digital-wallet-playwright-tests.git"};
+
+const PAL=['#4e79a7','#f28e2b','#e15759','#76b7b2','#59a14f','#edc948','#b07aa1','#ff9da7','#9c755f','#a0a0a0','#1f77b4','#ff7f0e','#2ca02c','#d62728','#9467bd','#8c564b','#e377c2','#bcbd22','#17becf','#7f7f7f'];
+const cc=cid=>cid<0?'#555':PAL[cid%PAL.length];
+
+document.getElementById('sn').textContent=DATA.nodes.length;
+document.getElementById('se').textContent=DATA.edges.length;
+document.getElementById('sc').textContent=DATA.communities.length;
+
+// degree map (computed before D3 mutates edge objects)
+const deg={};
+DATA.nodes.forEach(n=>deg[n.id]=0);
+DATA.edges.forEach(e=>{deg[e.source]=(deg[e.source]||0)+1;deg[e.target]=(deg[e.target]||0)+1;});
+const maxDeg=Math.max(1,...Object.values(deg));
+const nr=d=>4+Math.sqrt((deg[d.id]||0)/maxDeg)*8;
+
+// community sidebar
+const activeCids=new Set(DATA.communities.map(c=>c.id));
+const cl=document.getElementById('cl');
+DATA.communities.forEach(c=>{
+  const lbl=document.createElement('label');
+  lbl.className='cr';
+  lbl.innerHTML=`<input type="checkbox" class="ccb" data-cid="${c.id}" checked><span class="cd" style="background:${cc(c.id)}"></span><span class="cn">${c.label}</span><span class="cc">${c.size}</span>`;
+  lbl.querySelector('input').addEventListener('change',applyF);
+  cl.appendChild(lbl);
+});
+document.getElementById('ba').onclick=()=>{document.querySelectorAll('.ccb').forEach(x=>x.checked=true);applyF();};
+document.getElementById('bn').onclick=()=>{document.querySelectorAll('.ccb').forEach(x=>x.checked=false);applyF();};
+
+// D3 setup
+const svgEl=document.getElementById('gs');
+const svgD=d3.select(svgEl);
+const gD=svgD.select('#gg');
+const mainEl=document.getElementById('main');
+const W=mainEl.clientWidth,H=mainEl.clientHeight;
+
+const zb=d3.zoom().scaleExtent([0.03,12]).on('zoom',e=>gD.attr('transform',e.transform));
+svgD.call(zb);
+
+const linkG=gD.append('g');
+const lnkSel=linkG.selectAll('line').data(DATA.edges).join('line').attr('class','lnk');
+
+const nodeG=gD.append('g');
+const nodeSel=nodeG.selectAll('g').data(DATA.nodes).join('g');
+nodeSel.append('circle').attr('class','nc').attr('r',nr).attr('fill',d=>cc(d.community)).attr('stroke',d=>cc(d.community)).attr('stroke-width',1.5).attr('stroke-opacity',.6);
+nodeSel.append('text').attr('class','nl').attr('x',d=>nr(d)+3).attr('y','0.35em').text(d=>d.label);
+
+nodeSel.call(d3.drag()
+  .on('start',(e,d)=>{if(!e.active)sim.alphaTarget(.3).restart();d.fx=d.x;d.fy=d.y;})
+  .on('drag',(e,d)=>{d.fx=e.x;d.fy=e.y;})
+  .on('end',(e,d)=>{if(!e.active)sim.alphaTarget(0);d.fx=null;d.fy=null;}));
+
+const tip=document.getElementById('tip');
+nodeSel
+  .on('mouseover',(e,d)=>{
+    tip.style.display='block';
+    tip.innerHTML=`<strong>${d.label}</strong><br><small style="color:#8b949e">${d.type} &middot; ${d.community_label}</small><br><small style="color:#8b949e">degree: ${deg[d.id]||0}</small>`;
+    tip.style.left=(e.clientX+14)+'px';tip.style.top=(e.clientY-10)+'px';
+  })
+  .on('mousemove',e=>{tip.style.left=(e.clientX+14)+'px';tip.style.top=(e.clientY-10)+'px';})
+  .on('mouseleave',()=>tip.style.display='none')
+  .on('click',(e,d)=>{e.stopPropagation();selectN(d);});
+svgD.on('click',()=>clearSel());
+
+function selectN(d){
+  const nb=new Set([d.id]);
+  DATA.edges.forEach(e=>{
+    const s=e.source.id??e.source,t=e.target.id??e.target;
+    if(s===d.id)nb.add(t);if(t===d.id)nb.add(s);
+  });
+  nodeSel.select('circle').classed('dim',x=>!nb.has(x.id)).classed('hi',x=>x.id===d.id);
+  nodeSel.select('text').classed('dim',x=>!nb.has(x.id)).classed('hi',x=>x.id===d.id);
+  lnkSel.classed('hi',l=>(l.source.id??l.source)===d.id||(l.target.id??l.target)===d.id);
+  document.getElementById('nd').style.display='block';
+  document.getElementById('ndl').textContent=d.label;
+  document.getElementById('di').textContent=d.id;
+  document.getElementById('dt').textContent=d.type;
+  document.getElementById('dc').textContent=d.community_label;
+  document.getElementById('dd').textContent=deg[d.id]||0;
+}
+function clearSel(){
+  nodeSel.select('circle').classed('dim',false).classed('hi',false);
+  nodeSel.select('text').classed('dim',false).classed('hi',false);
+  lnkSel.classed('hi',false);
+  document.getElementById('nd').style.display='none';
+}
+
+function applyF(){
+  activeCids.clear();
+  document.querySelectorAll('.ccb:checked').forEach(x=>activeCids.add(parseInt(x.dataset.cid)));
+  const vis=new Set();
+  DATA.nodes.forEach(n=>{if(activeCids.has(n.community))vis.add(n.id);});
+  nodeSel.style('display',d=>vis.has(d.id)?null:'none');
+  lnkSel.style('display',l=>{const s=l.source.id??l.source,t=l.target.id??l.target;return vis.has(s)&&vis.has(t)?null:'none';});
+}
+
+const sim=d3.forceSimulation(DATA.nodes)
+  .force('link',d3.forceLink(DATA.edges).id(d=>d.id).distance(75).strength(.45))
+  .force('charge',d3.forceManyBody().strength(d=>-180-(deg[d.id]||0)*4))
+  .force('center',d3.forceCenter(W/2,H/2))
+  .force('collide',d3.forceCollide(d=>nr(d)+5));
+
+sim.on('tick',()=>{
+  lnkSel.attr('x1',d=>d.source.x).attr('y1',d=>d.source.y).attr('x2',d=>d.target.x).attr('y2',d=>d.target.y);
+  nodeSel.attr('transform',d=>`translate(${d.x??0},${d.y??0})`);
+});
+
+function fitG(){
+  try{
+    const b=gD.node().getBBox();
+    if(!b.width||!b.height)return;
+    const s=Math.min(.9,Math.min(W/b.width,H/b.height));
+    const tx=W/2-s*(b.x+b.width/2),ty=H/2-s*(b.y+b.height/2);
+    svgD.transition().duration(600).call(zb.transform,d3.zoomIdentity.translate(tx,ty).scale(s));
+  }catch(_){}
+}
+sim.on('end',fitG);
+document.getElementById('bzi').onclick=()=>svgD.transition().duration(200).call(zb.scaleBy,1.4);
+document.getElementById('bzo').onclick=()=>svgD.transition().duration(200).call(zb.scaleBy,.72);
+document.getElementById('bfi').onclick=fitG;
+</script>
+</body>
+</html>
