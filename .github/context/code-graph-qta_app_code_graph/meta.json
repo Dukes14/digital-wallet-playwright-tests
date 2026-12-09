@@ -1,0 +1,59 @@
+{
+  "repo_url": "https://github.com/Dukes14/digital-wallet-app.git",
+  "created_at": "2026-12-09T16:40:02.881998+00:00",
+  "node_count": 68,
+  "edge_count": 82,
+  "community_count": 6,
+  "god_nodes": [
+    {
+      "id": "package_scripts",
+      "label": "scripts",
+      "degree": 3
+    },
+    {
+      "id": "ref_express",
+      "label": "express",
+      "degree": 3
+    },
+    {
+      "id": "package_dependencies_express",
+      "label": "express@^4.19.2",
+      "degree": 2
+    },
+    {
+      "id": "src_history_history",
+      "label": "history()",
+      "degree": 2
+    },
+    {
+      "id": "src_transfer_transfer",
+      "label": "transfer()",
+      "degree": 2
+    },
+    {
+      "id": "package_main",
+      "label": "main",
+      "degree": 1
+    },
+    {
+      "id": "package_scripts_test",
+      "label": "test",
+      "degree": 1
+    },
+    {
+      "id": "package_license",
+      "label": "license",
+      "degree": 1
+    },
+    {
+      "id": "public_dashboard_token",
+      "label": "token",
+      "degree": 1
+    },
+    {
+      "id": "public_dashboard_auth",
+      "label": "auth",
+      "degree": 1
+    }
+  ]
+}

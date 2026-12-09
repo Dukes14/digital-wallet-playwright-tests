@@ -1,0 +1,60 @@
+[
+  {
+    "jira_test_key": "PROJ-201",
+    "script_path": "tests/wallet/topup_valid_card.spec",
+    "framework": "<FRAMEWORK_NAME>",
+    "page_objects": [
+      "TopUpPage",
+      "PaymentPage"
+    ],
+    "summary": "Top-up with valid card and 3-D Secure; checks balance and message"
+  },
+  {
+    "jira_test_key": "PROJ-202",
+    "script_path": "tests/wallet/topup_expired_card.spec",
+    "framework": "<FRAMEWORK_NAME>",
+    "page_objects": [
+      "TopUpPage",
+      "PaymentPage"
+    ],
+    "summary": "Top-up with expired card shows Card expired"
+  },
+  {
+    "jira_test_key": "PROJ-204",
+    "script_path": "tests/wallet/transfer_success.spec",
+    "framework": "<FRAMEWORK_NAME>",
+    "page_objects": [
+      "TransferPage"
+    ],
+    "summary": "Transfer within balance; checks both balances"
+  },
+  {
+    "jira_test_key": "PROJ-206",
+    "script_path": "tests/payments/refund_within_window.spec",
+    "framework": "<FRAMEWORK_NAME>",
+    "page_objects": [
+      "RefundPage",
+      "OrdersPage"
+    ],
+    "summary": "Refund of a recent order to original source"
+  },
+  {
+    "jira_test_key": "PROJ-208",
+    "script_path": "tests/wallet/topup_daily_limit.spec",
+    "framework": "<FRAMEWORK_NAME>",
+    "page_objects": [
+      "TopUpPage",
+      "PaymentPage"
+    ],
+    "summary": "Top-up above daily limit of 5,000 is rejected"
+  },
+  {
+    "jira_test_key": "PROJ-210",
+    "script_path": "tests/wallet/topup_min_amount.spec",
+    "framework": "<FRAMEWORK_NAME>",
+    "page_objects": [
+      "TopUpPage"
+    ],
+    "summary": "Top-up below minimum of 10 is rejected"
+  }
+]

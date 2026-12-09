@@ -1,0 +1,59 @@
+{
+  "repo_url": "https://github.com/Dukes14/digital-wallet-playwright-tests.git",
+  "created_at": "2026-12-09T16:29:25.407050+00:00",
+  "node_count": 83,
+  "edge_count": 91,
+  "community_count": 9,
+  "god_nodes": [
+    {
+      "id": "src_pages_dashboardpage_dashboardpage",
+      "label": "DashboardPage",
+      "degree": 10
+    },
+    {
+      "id": "tsconfig_compileroptions",
+      "label": "compilerOptions",
+      "degree": 8
+    },
+    {
+      "id": "ref_playwright_test",
+      "label": "@playwright/test",
+      "degree": 7
+    },
+    {
+      "id": "src_pages_loginpage_loginpage",
+      "label": "LoginPage",
+      "degree": 7
+    },
+    {
+      "id": "package_scripts",
+      "label": "scripts",
+      "degree": 5
+    },
+    {
+      "id": "src_reporters_extentreporter_extentreporter",
+      "label": "ExtentReporter",
+      "degree": 5
+    },
+    {
+      "id": "src_fixtures_base_test",
+      "label": "test",
+      "degree": 4
+    },
+    {
+      "id": "package_devdependencies_playwright_test",
+      "label": "@playwright/test@^1.65.2",
+      "degree": 2
+    },
+    {
+      "id": "package_devdependencies_types_node",
+      "label": "@types/node@^26.6.11",
+      "degree": 2
+    },
+    {
+      "id": "ref_types_node",
+      "label": "@types/node",
+      "degree": 2
+    }
+  ]
+}

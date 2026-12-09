@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Knowledge Graph</title>
+<script src="https://d3js.org/d3.v7.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{display:flex;height:100vh;background:#0d1117;color:#e6edf3;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;overflow:hidden}
+#sidebar{width:280px;min-width:280px;background:#161b22;border-right:1px solid #30363d;display:flex;flex-direction:column;overflow:hidden}
+#sh{padding:14px 16px;background:#21262d;border-bottom:1px solid #30363d}
+.sr{display:flex}
+.sv{text-align:center;flex:1;border-right:1px solid #30363d;padding:5px 0}
+.sv:last-child{border-right:none}
+.sv-n{font-size:16px;font-weight:700;color:#58a6ff}
+.sv-l{font-size:9px;color:#8b949e;text-transform:uppercase;letter-spacing:.4px}
+#sb{flex:1;overflow-y:auto;padding:12px 12px 20px}
+.st{font-size:10px;font-weight:600;text-transform:uppercase;color:#6e7681;letter-spacing:.6px;margin:14px 0 6px}
+.st:first-child{margin-top:0}
+.br{display:flex;gap:6px;margin-bottom:8px}
+.btn{padding:4px 10px;font-size:11px;background:#21262d;border:1px solid #30363d;border-radius:4px;color:#e6edf3;cursor:pointer;flex:1}
+.btn:hover{background:#30363d}
+.cr{display:flex;align-items:center;gap:7px;padding:5px 4px;cursor:pointer;border-radius:4px}
+.cr:hover{background:#21262d}
+.cr input[type=checkbox]{cursor:pointer;width:12px;height:12px}
+.cd{width:9px;height:9px;border-radius:50%;flex-shrink:0}
+.cn{font-size:11px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#e6edf3}
+.cc{font-size:10px;color:#8b949e}
+#nd{background:#21262d;border:1px solid #30363d;border-radius:6px;padding:10px;margin-top:4px;display:none}
+#ndl{font-size:12px;font-weight:600;color:#f0f6fc;margin-bottom:8px;word-break:break-all}
+.dr{font-size:11px;color:#8b949e;margin:4px 0;line-height:1.4}
+.dv{color:#c9d1d9}
+#main{flex:1;position:relative;overflow:hidden;background:#0d1117}
+svg{width:100%;height:100%;display:block}
+.lnk{stroke:#30363d;stroke-opacity:.5;fill:none}
+.lnk.hi{stroke:#58a6ff;stroke-opacity:.9}
+.nc{cursor:pointer}
+.nl{font-size:9px;fill:#6e7681;pointer-events:none;user-select:none}
+.nc.hi{stroke:#f0f6fc !important;stroke-width:2.5px !important}
+.nc.dim{opacity:.12}
+.nl.dim{opacity:0}
+.nl.hi{fill:#f0f6fc;font-size:11px;font-weight:500}
+#tip{position:fixed;background:#21262d;border:1px solid #30363d;border-radius:6px;padding:8px 12px;font-size:12px;pointer-events:none;display:none;max-width:230px;z-index:999;line-height:1.5;color:#e6edf3;box-shadow:0 4px 12px rgba(0,0,0,.5)}
+#ctrl{position:absolute;bottom:16px;right:16px;display:flex;flex-direction:column;gap:4px}
+.cb{width:30px;height:30px;background:rgba(33,38,45,.9);border:1px solid #30363d;border-radius:6px;color:#e6edf3;font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.cb:hover{background:#30363d}
+</style>
+</head>
+<body>
+<div id="sidebar">
+  <div id="sh">
+    <div class="sr">
+      <div class="sv"><div class="sv-n" id="sn">—</div><div class="sv-l">Nodes</div></div>
+      <div class="sv"><div class="sv-n" id="se">—</div><div class="sv-l">Edges</div></div>
+      <div class="sv"><div class="sv-n" id="sc">—</div><div class="sv-l">Communities</div></div>
+    </div>
+  </div>
+  <div id="sb">
+    <div class="st">Communities</div>
+    <div class="br">
+      <button class="btn" id="ba">All</button>
+      <button class="btn" id="bn">None</button>
+    </div>
+    <div id="cl"></div>
+    <div class="st">Selected Node</div>
+    <div id="nd">
+      <div id="ndl"></div>
+      <div class="dr">ID: <span class="dv" id="di"></span></div>
+      <div class="dr">Type: <span class="dv" id="dt"></span></div>
+      <div class="dr">Community: <span class="dv" id="dc"></span></div>
+      <div class="dr">Degree: <span class="dv" id="dd"></span></div>
+    </div>
+  </div>
+</div>
+<div id="main">
+  <svg id="gs"><g id="gg"></g></svg>
+  <div id="tip"></div>
+  <div id="ctrl">
+    <button class="cb" id="bzi" title="Zoom in">+</button>
+    <button class="cb" id="bzo" title="Zoom out">−</button>
+    <button class="cb" id="bfi" title="Fit">⊞</button>
+  </div>
+</div>
+<script>
+const DATA = {"nodes":[{"id":"package","label":"package.json","type":"unknown","community":2,"community_label":"package.json"},{"id":"package_name","label":"name","type":"unknown","community":2,"community_label":"package.json"},{"id":"package_version","label":"version","type":"unknown","community":2,"community_label":"package.json"},{"id":"package_description","label":"description","type":"unknown","community":2,"community_label":"package.json"},{"id":"package_main","label":"main","type":"unknown","community":2,"community_label":"package.json"},{"id":"package_scripts","label":"scripts","type":"unknown","community":2,"community_label":"package.json"},{"id":"package_scripts_start","label":"start","type":"unknown","community":2,"community_label":"package.json"},{"id":"package_scripts_test","label":"test","type":"unknown","community":2,"community_label":"package.json"},{"id":"package_dependencies","label":"dependencies","type":"unknown","community":2,"community_label":"package.json"},{"id":"package_dependencies_express","label":"express@^4.19.2","type":"unknown","community":2,"community_label":"package.json"},{"id":"ref_express","label":"express","type":"unknown","community":2,"community_label":"package.json"},{"id":"package_license","label":"license","type":"unknown","community":2,"community_label":"package.json"},{"id":"public_dashboard","label":"dashboard.js","type":"unknown","community":0,"community_label":"dashboard.js"},{"id":"public_dashboard_token","label":"token","type":"unknown","community":0,"community_label":"dashboard.js"},{"id":"public_dashboard_auth","label":"auth","type":"unknown","community":0,"community_label":"dashboard.js"},{"id":"public_dashboard_loadbalance","label":"loadBalance()","type":"unknown","community":0,"community_label":"dashboard.js"},{"id":"public_dashboard_loadhistory","label":"loadHistory()","type":"unknown","community":0,"community_label":"dashboard.js"},{"id":"public_login","label":"login.js","type":"unknown","community":4,"community_label":"index.html"},{"id":"src_auth","label":"auth.js","type":"unknown","community":5,"community_label":"auth.js"},{"id":"src_auth_crypto","label":"crypto","type":"unknown","community":5,"community_label":"auth.js"},{"id":"src_auth_login","label":"login()","type":"unknown","community":5,"community_label":"auth.js"},{"id":"src_auth_logout","label":"logout()","type":"unknown","community":5,"community_label":"auth.js"},{"id":"src_auth_requireauth","label":"requireAuth()","type":"unknown","community":5,"community_label":"auth.js"},{"id":"src_history","label":"history.js","type":"unknown","community":3,"community_label":"server.js"},{"id":"src_history_history","label":"history()","type":"unknown","community":3,"community_label":"server.js"},{"id":"src_server","label":"server.js","type":"unknown","community":3,"community_label":"server.js"},{"id":"src_server_express","label":"express","type":"unknown","community":3,"community_label":"server.js"},{"id":"src_server_path","label":"path","type":"unknown","community":3,"community_label":"server.js"},{"id":"src_server_app","label":"app","type":"unknown","community":3,"community_label":"server.js"},{"id":"src_store","label":"store.js","type":"unknown","community":3,"community_label":"server.js"},{"id":"src_store_seed","label":"seed()","type":"unknown","community":3,"community_label":"server.js"},{"id":"src_store_state","label":"state","type":"unknown","community":3,"community_label":"server.js"},{"id":"src_transfer","label":"transfer.js","type":"unknown","community":3,"community_label":"server.js"},{"id":"src_transfer_transfer","label":"transfer()","type":"unknown","community":3,"community_label":"server.js"},{"id":"digital_wallet","label":"Digital Wallet","type":"service","community":1,"community_label":"Digital Wallet"},{"id":"login","label":"Login","type":"concept","community":1,"community_label":"Digital Wallet"},{"id":"logout","label":"Logout","type":"concept","community":1,"community_label":"Digital Wallet"},{"id":"balance","label":"Balance","type":"concept","community":1,"community_label":"Digital Wallet"},{"id":"transfer","label":"Transfer Between Users","type":"concept","community":1,"community_label":"Digital Wallet"},{"id":"transaction_history","label":"Transaction History","type":"concept","community":1,"community_label":"Digital Wallet"},{"id":"account_lock","label":"Account Lock","type":"concept","community":1,"community_label":"Digital Wallet"},{"id":"reset_api","label":"POST /api/test/reset","type":"api","community":1,"community_label":"Digital Wallet"},{"id":"testgen_harness","label":"Testgen Harness","type":"module","community":1,"community_label":"Digital Wallet"},{"id":"selenium_to_playwright","label":"Selenium-to-Playwright Migration Harness","type":"module","community":1,"community_label":"Digital Wallet"},{"id":"defect_reengineering","label":"Defect Re-engineering Harness","type":"module","community":1,"community_label":"Digital Wallet"},{"id":"user_alice","label":"User: alice","type":"data","community":1,"community_label":"Digital Wallet"},{"id":"user_bob","label":"User: bob","type":"data","community":1,"community_label":"Digital Wallet"},{"id":"user_carol","label":"User: carol","type":"data","community":1,"community_label":"Digital Wallet"},{"id":"dashboard_html","label":"Dashboard HTML","type":"component","community":0,"community_label":"dashboard.js"},{"id":"styles_css","label":"styles.css","type":"module","community":4,"community_label":"index.html"},{"id":"welcome_element","label":"Welcome Element","type":"component","community":0,"community_label":"dashboard.js"},{"id":"logout_button","label":"Logout Button","type":"component","community":0,"community_label":"dashboard.js"},{"id":"balance_display","label":"Balance Display","type":"component","community":0,"community_label":"dashboard.js"},{"id":"transfer_form","label":"Transfer Form","type":"component","community":0,"community_label":"dashboard.js"},{"id":"recipient_input","label":"Recipient Input","type":"component","community":0,"community_label":"dashboard.js"},{"id":"amount_input","label":"Amount Input","type":"component","community":0,"community_label":"dashboard.js"},{"id":"transfer_button","label":"Transfer Button","type":"component","community":0,"community_label":"dashboard.js"},{"id":"transfer_msg","label":"Transfer Message","type":"component","community":0,"community_label":"dashboard.js"},{"id":"history_table","label":"Transaction History Table","type":"component","community":0,"community_label":"dashboard.js"},{"id":"history_body","label":"History Table Body","type":"component","community":0,"community_label":"dashboard.js"},{"id":"index_html","label":"index.html","type":"component","community":4,"community_label":"index.html"},{"id":"login_form","label":"Login Form","type":"component","community":4,"community_label":"index.html"},{"id":"username_input","label":"Username Input","type":"component","community":4,"community_label":"index.html"},{"id":"password_input","label":"Password Input","type":"component","community":4,"community_label":"index.html"},{"id":"login_button","label":"Login Button","type":"component","community":4,"community_label":"index.html"},{"id":"login_error","label":"Login Error Message","type":"component","community":4,"community_label":"index.html"},{"id":"ref_crypto","label":"ref_crypto","type":"external","community":5,"community_label":"auth.js"},{"id":"ref_path","label":"ref_path","type":"external","community":3,"community_label":"server.js"}],"edges":[{"source":"package","target":"package_dependencies","relationship":"related_to"},{"source":"package","target":"package_description","relationship":"related_to"},{"source":"package","target":"package_license","relationship":"related_to"},{"source":"package","target":"package_main","relationship":"related_to"},{"source":"package","target":"package_name","relationship":"related_to"},{"source":"package","target":"package_scripts","relationship":"related_to"},{"source":"package","target":"package_version","relationship":"related_to"},{"source":"package","target":"ref_express","relationship":"related_to"},{"source":"package_scripts","target":"package_scripts_start","relationship":"related_to"},{"source":"package_scripts","target":"package_scripts_test","relationship":"related_to"},{"source":"package_dependencies","target":"package_dependencies_express","relationship":"related_to"},{"source":"package_dependencies_express","target":"ref_express","relationship":"related_to"},{"source":"ref_express","target":"src_server","relationship":"related_to"},{"source":"public_dashboard","target":"dashboard_html","relationship":"related_to"},{"source":"public_dashboard","target":"balance_display","relationship":"related_to"},{"source":"public_dashboard","target":"history_body","relationship":"related_to"},{"source":"public_dashboard","target":"logout_button","relationship":"related_to"},{"source":"public_dashboard","target":"transfer_form","relationship":"related_to"},{"source":"public_dashboard","target":"transfer_msg","relationship":"related_to"},{"source":"public_dashboard","target":"welcome_element","relationship":"related_to"},{"source":"public_dashboard","target":"public_dashboard_auth","relationship":"related_to"},{"source":"public_dashboard","target":"public_dashboard_loadbalance","relationship":"related_to"},{"source":"public_dashboard","target":"public_dashboard_loadhistory","relationship":"related_to"},{"source":"public_dashboard","target":"public_dashboard_token","relationship":"related_to"},{"source":"public_login","target":"index_html","relationship":"related_to"},{"source":"src_auth","target":"ref_crypto","relationship":"related_to"},{"source":"src_auth","target":"src_auth_crypto","relationship":"related_to"},{"source":"src_auth","target":"src_auth_login","relationship":"related_to"},{"source":"src_auth","target":"src_auth_logout","relationship":"related_to"},{"source":"src_auth","target":"src_auth_requireauth","relationship":"related_to"},{"source":"src_auth","target":"src_store","relationship":"related_to"},{"source":"src_auth","target":"src_server","relationship":"related_to"},{"source":"src_history","target":"src_history_history","relationship":"related_to"},{"source":"src_history","target":"src_store","relationship":"related_to"},{"source":"src_history","target":"src_server","relationship":"related_to"},{"source":"src_history_history","target":"src_server","relationship":"related_to"},{"source":"src_server","target":"ref_path","relationship":"related_to"},{"source":"src_server","target":"src_server_app","relationship":"related_to"},{"source":"src_server","target":"src_server_express","relationship":"related_to"},{"source":"src_server","target":"src_server_path","relationship":"related_to"},{"source":"src_server","target":"src_store","relationship":"related_to"},{"source":"src_server","target":"src_transfer","relationship":"related_to"},{"source":"src_server","target":"src_transfer_transfer","relationship":"related_to"},{"source":"src_store","target":"src_store_seed","relationship":"related_to"},{"source":"src_store","target":"src_store_state","relationship":"related_to"},{"source":"src_store","target":"src_transfer","relationship":"related_to"},{"source":"src_transfer","target":"src_transfer_transfer","relationship":"related_to"},{"source":"digital_wallet","target":"defect_reengineering","relationship":"related_to"},{"source":"digital_wallet","target":"account_lock","relationship":"related_to"},{"source":"digital_wallet","target":"balance","relationship":"related_to"},{"source":"digital_wallet","target":"login","relationship":"related_to"},{"source":"digital_wallet","target":"logout","relationship":"related_to"},{"source":"digital_wallet","target":"reset_api","relationship":"related_to"},{"source":"digital_wallet","target":"transaction_history","relationship":"related_to"},{"source":"digital_wallet","target":"transfer","relationship":"related_to"},{"source":"digital_wallet","target":"user_alice","relationship":"related_to"},{"source":"digital_wallet","target":"user_bob","relationship":"related_to"},{"source":"digital_wallet","target":"user_carol","relationship":"related_to"},{"source":"digital_wallet","target":"index_html","relationship":"related_to"},{"source":"digital_wallet","target":"selenium_to_playwright","relationship":"related_to"},{"source":"digital_wallet","target":"testgen_harness","relationship":"related_to"},{"source":"login","target":"account_lock","relationship":"related_to"},{"source":"reset_api","target":"user_alice","relationship":"related_to"},{"source":"reset_api","target":"user_bob","relationship":"related_to"},{"source":"reset_api","target":"user_carol","relationship":"related_to"},{"source":"dashboard_html","target":"balance_display","relationship":"related_to"},{"source":"dashboard_html","target":"history_table","relationship":"related_to"},{"source":"dashboard_html","target":"logout_button","relationship":"related_to"},{"source":"dashboard_html","target":"styles_css","relationship":"related_to"},{"source":"dashboard_html","target":"transfer_form","relationship":"related_to"},{"source":"dashboard_html","target":"welcome_element","relationship":"related_to"},{"source":"styles_css","target":"index_html","relationship":"related_to"},{"source":"transfer_form","target":"amount_input","relationship":"related_to"},{"source":"transfer_form","target":"recipient_input","relationship":"related_to"},{"source":"transfer_form","target":"transfer_button","relationship":"related_to"},{"source":"transfer_form","target":"transfer_msg","relationship":"related_to"},{"source":"history_table","target":"history_body","relationship":"related_to"},{"source":"index_html","target":"login_error","relationship":"related_to"},{"source":"index_html","target":"login_form","relationship":"related_to"},{"source":"login_form","target":"login_button","relationship":"related_to"},{"source":"login_form","target":"password_input","relationship":"related_to"},{"source":"login_form","target":"username_input","relationship":"related_to"}],"communities":[{"id":0,"label":"dashboard.js","size":16},{"id":1,"label":"Digital Wallet","size":14},{"id":2,"label":"package.json","size":12},{"id":3,"label":"server.js","size":12},{"id":4,"label":"index.html","size":8},{"id":5,"label":"auth.js","size":6}],"repo_url":"https://github.com/Dukes14/digital-wallet-app.git"};
+
+const PAL=['#4e79a7','#f28e2b','#e15759','#76b7b2','#59a14f','#edc948','#b07aa1','#ff9da7','#9c755f','#a0a0a0','#1f77b4','#ff7f0e','#2ca02c','#d62728','#9467bd','#8c564b','#e377c2','#bcbd22','#17becf','#7f7f7f'];
+const cc=cid=>cid<0?'#555':PAL[cid%PAL.length];
+
+document.getElementById('sn').textContent=DATA.nodes.length;
+document.getElementById('se').textContent=DATA.edges.length;
+document.getElementById('sc').textContent=DATA.communities.length;
+
+// degree map (computed before D3 mutates edge objects)
+const deg={};
+DATA.nodes.forEach(n=>deg[n.id]=0);
+DATA.edges.forEach(e=>{deg[e.source]=(deg[e.source]||0)+1;deg[e.target]=(deg[e.target]||0)+1;});
+const maxDeg=Math.max(1,...Object.values(deg));
+const nr=d=>4+Math.sqrt((deg[d.id]||0)/maxDeg)*8;
+
+// community sidebar
+const activeCids=new Set(DATA.communities.map(c=>c.id));
+const cl=document.getElementById('cl');
+DATA.communities.forEach(c=>{
+  const lbl=document.createElement('label');
+  lbl.className='cr';
+  lbl.innerHTML=`<input type="checkbox" class="ccb" data-cid="${c.id}" checked><span class="cd" style="background:${cc(c.id)}"></span><span class="cn">${c.label}</span><span class="cc">${c.size}</span>`;
+  lbl.querySelector('input').addEventListener('change',applyF);
+  cl.appendChild(lbl);
+});
+document.getElementById('ba').onclick=()=>{document.querySelectorAll('.ccb').forEach(x=>x.checked=true);applyF();};
+document.getElementById('bn').onclick=()=>{document.querySelectorAll('.ccb').forEach(x=>x.checked=false);applyF();};
+
+// D3 setup
+const svgEl=document.getElementById('gs');
+const svgD=d3.select(svgEl);
+const gD=svgD.select('#gg');
+const mainEl=document.getElementById('main');
+const W=mainEl.clientWidth,H=mainEl.clientHeight;
+
+const zb=d3.zoom().scaleExtent([0.03,12]).on('zoom',e=>gD.attr('transform',e.transform));
+svgD.call(zb);
+
+const linkG=gD.append('g');
+const lnkSel=linkG.selectAll('line').data(DATA.edges).join('line').attr('class','lnk');
+
+const nodeG=gD.append('g');
+const nodeSel=nodeG.selectAll('g').data(DATA.nodes).join('g');
+nodeSel.append('circle').attr('class','nc').attr('r',nr).attr('fill',d=>cc(d.community)).attr('stroke',d=>cc(d.community)).attr('stroke-width',1.5).attr('stroke-opacity',.6);
+nodeSel.append('text').attr('class','nl').attr('x',d=>nr(d)+3).attr('y','0.35em').text(d=>d.label);
+
+nodeSel.call(d3.drag()
+  .on('start',(e,d)=>{if(!e.active)sim.alphaTarget(.3).restart();d.fx=d.x;d.fy=d.y;})
+  .on('drag',(e,d)=>{d.fx=e.x;d.fy=e.y;})
+  .on('end',(e,d)=>{if(!e.active)sim.alphaTarget(0);d.fx=null;d.fy=null;}));
+
+const tip=document.getElementById('tip');
+nodeSel
+  .on('mouseover',(e,d)=>{
+    tip.style.display='block';
+    tip.innerHTML=`<strong>${d.label}</strong><br><small style="color:#8b949e">${d.type} &middot; ${d.community_label}</small><br><small style="color:#8b949e">degree: ${deg[d.id]||0}</small>`;
+    tip.style.left=(e.clientX+14)+'px';tip.style.top=(e.clientY-10)+'px';
+  })
+  .on('mousemove',e=>{tip.style.left=(e.clientX+14)+'px';tip.style.top=(e.clientY-10)+'px';})
+  .on('mouseleave',()=>tip.style.display='none')
+  .on('click',(e,d)=>{e.stopPropagation();selectN(d);});
+svgD.on('click',()=>clearSel());
+
+function selectN(d){
+  const nb=new Set([d.id]);
+  DATA.edges.forEach(e=>{
+    const s=e.source.id??e.source,t=e.target.id??e.target;
+    if(s===d.id)nb.add(t);if(t===d.id)nb.add(s);
+  });
+  nodeSel.select('circle').classed('dim',x=>!nb.has(x.id)).classed('hi',x=>x.id===d.id);
+  nodeSel.select('text').classed('dim',x=>!nb.has(x.id)).classed('hi',x=>x.id===d.id);
+  lnkSel.classed('hi',l=>(l.source.id??l.source)===d.id||(l.target.id??l.target)===d.id);
+  document.getElementById('nd').style.display='block';
+  document.getElementById('ndl').textContent=d.label;
+  document.getElementById('di').textContent=d.id;
+  document.getElementById('dt').textContent=d.type;
+  document.getElementById('dc').textContent=d.community_label;
+  document.getElementById('dd').textContent=deg[d.id]||0;
+}
+function clearSel(){
+  nodeSel.select('circle').classed('dim',false).classed('hi',false);
+  nodeSel.select('text').classed('dim',false).classed('hi',false);
+  lnkSel.classed('hi',false);
+  document.getElementById('nd').style.display='none';
+}
+
+function applyF(){
+  activeCids.clear();
+  document.querySelectorAll('.ccb:checked').forEach(x=>activeCids.add(parseInt(x.dataset.cid)));
+  const vis=new Set();
+  DATA.nodes.forEach(n=>{if(activeCids.has(n.community))vis.add(n.id);});
+  nodeSel.style('display',d=>vis.has(d.id)?null:'none');
+  lnkSel.style('display',l=>{const s=l.source.id??l.source,t=l.target.id??l.target;return vis.has(s)&&vis.has(t)?null:'none';});
+}
+
+const sim=d3.forceSimulation(DATA.nodes)
+  .force('link',d3.forceLink(DATA.edges).id(d=>d.id).distance(75).strength(.45))
+  .force('charge',d3.forceManyBody().strength(d=>-180-(deg[d.id]||0)*4))
+  .force('center',d3.forceCenter(W/2,H/2))
+  .force('collide',d3.forceCollide(d=>nr(d)+5));
+
+sim.on('tick',()=>{
+  lnkSel.attr('x1',d=>d.source.x).attr('y1',d=>d.source.y).attr('x2',d=>d.target.x).attr('y2',d=>d.target.y);
+  nodeSel.attr('transform',d=>`translate(${d.x??0},${d.y??0})`);
+});
+
+function fitG(){
+  try{
+    const b=gD.node().getBBox();
+    if(!b.width||!b.height)return;
+    const s=Math.min(.9,Math.min(W/b.width,H/b.height));
+    const tx=W/2-s*(b.x+b.width/2),ty=H/2-s*(b.y+b.height/2);
+    svgD.transition().duration(600).call(zb.transform,d3.zoomIdentity.translate(tx,ty).scale(s));
+  }catch(_){}
+}
+sim.on('end',fitG);
+document.getElementById('bzi').onclick=()=>svgD.transition().duration(200).call(zb.scaleBy,1.4);
+document.getElementById('bzo').onclick=()=>svgD.transition().duration(200).call(zb.scaleBy,.72);
+document.getElementById('bfi').onclick=fitG;
+</script>
+</body>
+</html>

@@ -1,0 +1,161 @@
+[
+  {
+    "key": "PROJ-201",
+    "type": "Test",
+    "summary": "Top-up with valid card credits wallet",
+    "preconditions": "Customer logged in, wallet balance 100",
+    "steps": [
+      "Open Top-up",
+      "Enter amount 500",
+      "Pay with valid card",
+      "Complete 3-D Secure"
+    ],
+    "expected": "Balance becomes 600; success message shown",
+    "priority": "P1",
+    "linked_story": "PROJ-101",
+    "automation_status": "Automated",
+    "script_path": "tests/wallet/topup_valid_card.spec"
+  },
+  {
+    "key": "PROJ-202",
+    "type": "Test",
+    "summary": "Expired card is rejected",
+    "preconditions": "Customer logged in",
+    "steps": [
+      "Open Top-up",
+      "Enter amount 100",
+      "Pay with expired card"
+    ],
+    "expected": "Message \"Card expired\"; balance unchanged",
+    "priority": "P2",
+    "linked_story": "PROJ-101",
+    "automation_status": "Automated",
+    "script_path": "tests/wallet/topup_expired_card.spec"
+  },
+  {
+    "key": "PROJ-203",
+    "type": "Test",
+    "summary": "Duplicate request id credited once",
+    "preconditions": "Customer logged in",
+    "steps": [
+      "Send top-up with request id R1",
+      "Send the same request again"
+    ],
+    "expected": "Balance credited once",
+    "priority": "P2",
+    "linked_story": "PROJ-101",
+    "automation_status": "Manual",
+    "script_path": null
+  },
+  {
+    "key": "PROJ-204",
+    "type": "Test",
+    "summary": "Transfer within balance succeeds",
+    "preconditions": "Two active wallets, sender balance 300",
+    "steps": [
+      "Open Transfer",
+      "Enter 100 to receiver",
+      "Confirm"
+    ],
+    "expected": "Sender 200, receiver +100, audit records written",
+    "priority": "P1",
+    "linked_story": "PROJ-102",
+    "automation_status": "Automated",
+    "script_path": "tests/wallet/transfer_success.spec"
+  },
+  {
+    "key": "PROJ-205",
+    "type": "Test",
+    "summary": "Transfer to suspended wallet is blocked",
+    "preconditions": "Receiver wallet SUSPENDED",
+    "steps": [
+      "Open Transfer",
+      "Enter 50",
+      "Confirm"
+    ],
+    "expected": "Transfer blocked with message",
+    "priority": "P2",
+    "linked_story": "PROJ-102",
+    "automation_status": "Manual",
+    "script_path": null
+  },
+  {
+    "key": "PROJ-206",
+    "type": "Test",
+    "summary": "Refund within 30 days",
+    "preconditions": "Paid order 10 days old",
+    "steps": [
+      "Open Refund",
+      "Select order",
+      "Confirm"
+    ],
+    "expected": "Refund credited to original source",
+    "priority": "P1",
+    "linked_story": "PROJ-103",
+    "automation_status": "Automated",
+    "script_path": "tests/payments/refund_within_window.spec"
+  },
+  {
+    "key": "PROJ-207",
+    "type": "Test",
+    "summary": "Refund after 30 days is rejected",
+    "preconditions": "Paid order 40 days old",
+    "steps": [
+      "Open Refund",
+      "Select order",
+      "Confirm"
+    ],
+    "expected": "Refund rejected with message",
+    "priority": "P2",
+    "linked_story": "PROJ-103",
+    "automation_status": "Manual",
+    "script_path": null
+  },
+  {
+    "key": "PROJ-208",
+    "type": "Test",
+    "summary": "Top-up above daily limit is rejected",
+    "preconditions": "Customer has topped up 4,900 today",
+    "steps": [
+      "Open Top-up",
+      "Enter 200",
+      "Pay with valid card"
+    ],
+    "expected": "Top-up rejected: daily limit of 5,000 exceeded",
+    "priority": "P1",
+    "linked_story": "PROJ-104",
+    "automation_status": "Automated",
+    "script_path": "tests/wallet/topup_daily_limit.spec"
+  },
+  {
+    "key": "PROJ-209",
+    "type": "Test",
+    "summary": "Export statement as PDF",
+    "preconditions": "Customer with 20 transactions",
+    "steps": [
+      "Open Statement",
+      "Select last 3 months",
+      "Export PDF"
+    ],
+    "expected": "PDF downloads with 20 rows",
+    "priority": "P3",
+    "linked_story": "PROJ-105",
+    "automation_status": "Manual",
+    "script_path": null
+  },
+  {
+    "key": "PROJ-210",
+    "type": "Test",
+    "summary": "Top-up amount below minimum is rejected",
+    "preconditions": "Customer logged in",
+    "steps": [
+      "Open Top-up",
+      "Enter 5"
+    ],
+    "expected": "Message \"Minimum top-up is 10\"",
+    "priority": "P3",
+    "linked_story": "PROJ-101",
+    "automation_status": "Automated",
+    "script_path": "tests/wallet/topup_min_amount.spec"
+  }
+]

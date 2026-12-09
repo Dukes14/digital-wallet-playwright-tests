@@ -1,0 +1,122 @@
+[
+  {
+    "key": "PROJ-101",
+    "type": "Story",
+    "summary": "Customer can top up wallet by card",
+    "description": "As a customer I can add money to my wallet using a card.",
+    "acceptance_criteria": [
+      "AC1: A valid card top-up between 10 and 5,000 credits the wallet immediately",
+      "AC2: An expired card is rejected with message \"Card expired\"",
+      "AC3: Top-up requires successful 3-D Secure",
+      "AC4: The same request id is credited only once"
+    ],
+    "components": [
+      "Wallet",
+      "Payments"
+    ],
+    "labels": [
+      "sample"
+    ],
+    "status": "Done",
+    "epic": "PROJ-100",
+    "linked_tests": [
+      "PROJ-201",
+      "PROJ-202",
+      "PROJ-203",
+      "PROJ-210"
+    ]
+  },
+  {
+    "key": "PROJ-102",
+    "type": "Story",
+    "summary": "Customer can transfer money between wallets",
+    "description": "As a customer I can send money to another wallet.",
+    "acceptance_criteria": [
+      "AC1: Transfer up to the available balance succeeds",
+      "AC2: Transfer above balance is rejected",
+      "AC3: Transfer to a suspended wallet is blocked",
+      "AC4: Both wallets get an audit record"
+    ],
+    "components": [
+      "Wallet",
+      "Transfers"
+    ],
+    "labels": [
+      "sample"
+    ],
+    "status": "Done",
+    "epic": "PROJ-100",
+    "linked_tests": [
+      "PROJ-204",
+      "PROJ-205"
+    ]
+  },
+  {
+    "key": "PROJ-103",
+    "type": "Story",
+    "summary": "Refund goes back to the original source",
+    "description": "As a customer I receive refunds on the original payment source.",
+    "acceptance_criteria": [
+      "AC1: Refund within 30 days succeeds",
+      "AC2: Refund after 30 days is rejected",
+      "AC3: Partial refund is allowed up to the paid amount"
+    ],
+    "components": [
+      "Refunds",
+      "Payments"
+    ],
+    "labels": [
+      "sample"
+    ],
+    "status": "Done",
+    "epic": "PROJ-100",
+    "linked_tests": [
+      "PROJ-206",
+      "PROJ-207"
+    ]
+  },
+  {
+    "key": "PROJ-104",
+    "type": "Story",
+    "summary": "Daily top-up limit",
+    "description": "As the business we limit top-ups per day to protect users.",
+    "acceptance_criteria": [
+      "AC1: Total top-ups per user per day cannot exceed 5,000",
+      "AC2: The limit resets at midnight UTC",
+      "AC3: A clear message shows the remaining limit"
+    ],
+    "components": [
+      "Wallet"
+    ],
+    "labels": [
+      "sample"
+    ],
+    "status": "Done",
+    "epic": "PROJ-100",
+    "linked_tests": [
+      "PROJ-208"
+    ]
+  },
+  {
+    "key": "PROJ-105",
+    "type": "Story",
+    "summary": "Statement export",
+    "description": "As a customer I can export my statement.",
+    "acceptance_criteria": [
+      "AC1: Export as PDF and CSV",
+      "AC2: Export covers a date range up to 12 months",
+      "AC3: Export is available only to the wallet owner"
+    ],
+    "components": [
+      "Statements"
+    ],
+    "labels": [
+      "sample"
+    ],
+    "status": "Done",
+    "epic": "PROJ-100",
+    "linked_tests": [
+      "PROJ-209"
+    ]
+  }
+]

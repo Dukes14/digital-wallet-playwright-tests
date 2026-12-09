@@ -1,0 +1,2444 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>qta-ws-testgen-automation · SDLC Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script>
+  /* Apply the theme before any paint so nothing flashes.
+     Precedence: ?theme= (host app passes its theme) → saved toggle → LIGHT default.
+     We always add an explicit class so the OS dark preference never forces dark. */
+  (function(){
+    try {
+      var urlTheme = new URLSearchParams(location.search).get('theme');
+      var saved = localStorage.getItem('dashboard-theme');
+      var theme = (urlTheme === 'light' || urlTheme === 'dark') ? urlTheme
+        : (saved === 'light' || saved === 'dark') ? saved
+        : 'light';
+      document.documentElement.classList.add(theme);
+    } catch (e) { document.documentElement.classList.add('light'); }
+  })();
+</script>
+<style>
+  /* ── Topaz Fabric design tokens (matched to Harness Builder UI) ── */
+  :root{
+    --bg:#eef0f3;
+    --sidebar-bg:#f8f9fb;
+    --bg-elevated:#ffffff;
+    --bg-subtle:#f0f2f5;
+    --fg:#0f172a;
+    --fg-secondary:#475569;
+    --fg-muted:#94a3b8;
+    --card:#ffffff;
+    --border:#e5e7eb;
+    --border-subtle:#eef0f3;
+    --primary:#5d3eb3;
+    --primary-hover:#4f339a;
+    --primary-glow:rgba(124,92,255,.14);
+    --primary-soft:rgba(124,92,255,.08);
+    --success:#16a34a;
+    --success-soft:#dcfce7;
+    --success-fg:#15803d;
+    --warning:#f59e0b;
+    --warning-soft:#fef3c7;
+    --warning-fg:#92400e;
+    --pending:#cbd5e1;
+    --pending-soft:#f1f5f9;
+    --code-bg:#0f172a;
+    --code-fg:#e2e8f0;
+    --code-inline-bg:rgba(124,92,255,.10);
+    --code-inline-fg:#5d3eb3;
+    --shadow-soft:0 1px 3px -1px rgba(15,23,42,.05),0 2px 8px -2px rgba(15,23,42,.06);
+    --shadow-elevated:0 4px 12px -4px rgba(15,23,42,.08),0 12px 24px -8px rgba(15,23,42,.10);
+    --shadow-stepper:0 1px 0 0 var(--border),0 8px 24px -16px rgba(15,23,42,.10);
+    --radius:0.625rem;
+    --radius-md:0.75rem;
+    --radius-lg:1rem;
+    --radius-pill:9999px;
+  }
+  /* Dark theme — applied by OS preference OR by html.dark class.
+     html.light wins to force-light regardless of OS. */
+  @media (prefers-color-scheme: dark){
+    :root:not(.light){
+      --bg:#0a0a0a;
+      --sidebar-bg:#141414;
+      --bg-elevated:#181818;
+      --bg-subtle:#1a1a1a;
+      --fg:#fafafa;
+      --fg-secondary:#cccccc;
+      --fg-muted:#8a8a8a;
+      --card:#181818;
+      --border:#2e2e2e;
+      --border-subtle:#252525;
+      --primary:#9b7aef;
+      --primary-hover:#a98aff;
+      --primary-glow:rgba(155,122,239,.18);
+      --primary-soft:rgba(155,122,239,.10);
+      --success:#22c55e;
+      --success-soft:rgba(34,197,94,.14);
+      --success-fg:#4ade80;
+      --warning:#f59e0b;
+      --warning-soft:rgba(245,158,11,.14);
+      --warning-fg:#fbbf24;
+      --pending:#3a3a3a;
+      --pending-soft:#232323;
+      --code-bg:#0a0a0a;
+      --code-fg:#e6e6e6;
+      --code-inline-bg:rgba(155,122,239,.14);
+      --code-inline-fg:#b89aff;
+      --shadow-soft:0 1px 3px -1px rgba(0,0,0,.30),0 2px 8px -2px rgba(0,0,0,.40);
+      --shadow-elevated:0 4px 12px -4px rgba(0,0,0,.40),0 12px 24px -8px rgba(0,0,0,.50);
+      --shadow-stepper:0 1px 0 0 var(--border),0 8px 24px -16px rgba(0,0,0,.50);
+    }
+  }
+  :root.dark{
+    --bg:#0a0a0a;
+    --sidebar-bg:#141414;
+    --bg-elevated:#181818;
+    --bg-subtle:#1a1a1a;
+    --fg:#fafafa;
+    --fg-secondary:#cccccc;
+    --fg-muted:#8a8a8a;
+    --card:#181818;
+    --border:#2e2e2e;
+    --border-subtle:#252525;
+    --primary:#9b7aef;
+    --primary-hover:#a98aff;
+    --primary-glow:rgba(155,122,239,.18);
+    --primary-soft:rgba(155,122,239,.10);
+    --success:#22c55e;
+    --success-soft:rgba(34,197,94,.14);
+    --success-fg:#4ade80;
+    --warning:#f59e0b;
+    --warning-soft:rgba(245,158,11,.14);
+    --warning-fg:#fbbf24;
+    --pending:#3a3a3a;
+    --pending-soft:#232323;
+    --code-bg:#0a0a0a;
+    --code-fg:#e6e6e6;
+    --code-inline-bg:rgba(155,122,239,.14);
+    --code-inline-fg:#b89aff;
+    --shadow-soft:0 1px 3px -1px rgba(0,0,0,.30),0 2px 8px -2px rgba(0,0,0,.40);
+    --shadow-elevated:0 4px 12px -4px rgba(0,0,0,.40),0 12px 24px -8px rgba(0,0,0,.50);
+    --shadow-stepper:0 1px 0 0 var(--border),0 8px 24px -16px rgba(0,0,0,.50);
+  }
+
+  /* Theme toggle button (icon-only, sits in the top-right of the header) */
+  .theme-toggle{
+    width:34px; height:34px; border-radius:8px;
+    background:var(--bg-subtle); color:var(--fg-secondary);
+    border:1px solid var(--border); cursor:pointer;
+    display:inline-flex; align-items:center; justify-content:center;
+    transition:background 150ms ease, color 150ms ease, border-color 150ms ease, transform 150ms ease;
+    font-family:inherit;
+  }
+  .theme-toggle:hover{
+    background:var(--primary-soft); color:var(--primary);
+    border-color:var(--primary); transform:translateY(-1px);
+  }
+  .theme-toggle svg{width:18px; height:18px}
+  .theme-toggle .icon-sun{display:none}
+  :root.dark .theme-toggle .icon-sun{display:block}
+  :root.dark .theme-toggle .icon-moon{display:none}
+  @media (prefers-color-scheme: dark){
+    :root:not(.light) .theme-toggle .icon-sun{display:block}
+    :root:not(.light) .theme-toggle .icon-moon{display:none}
+    :root.dark .theme-toggle .icon-sun{display:block}
+    :root.dark .theme-toggle .icon-moon{display:none}
+  }
+
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:'Poppins','Inter','Segoe UI',system-ui,sans-serif;
+    background:var(--bg); color:var(--fg); line-height:1.55;
+    -webkit-font-smoothing:antialiased;
+    text-rendering:optimizeLegibility;
+  }
+
+  /* ── Content meta row (right side, top of content area) ────── */
+  .brand-mark{
+    width:28px; height:28px; border-radius:8px; flex-shrink:0;
+    background:linear-gradient(135deg, var(--primary), var(--primary-hover));
+    color:#fff; display:inline-flex; align-items:center; justify-content:center;
+    font-size:14px; font-weight:700;
+    box-shadow:0 4px 12px -4px var(--primary-glow);
+  }
+  .content-meta{
+    padding:10px 40px 9px;
+    border-bottom:1px solid var(--border);
+    background:var(--bg);
+    display:flex; align-items:flex-start; justify-content:space-between; gap:12px;
+    flex-shrink:0;
+  }
+  .content-meta-left{ flex:1; min-width:0; }
+  .content-meta h1{
+    margin:0 0 4px; font-size:19px; font-weight:700; letter-spacing:-0.02em;
+    display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+  }
+  .status-pill{
+    display:inline-flex; align-items:center; gap:6px;
+    padding:3px 9px; border-radius:var(--radius-pill);
+    background:var(--primary-soft); color:var(--primary);
+    border:1px solid var(--primary-glow);
+    font-size:10px; font-weight:700; letter-spacing:0.12em;
+    text-transform:uppercase;
+  }
+  .content-meta .meta{
+    margin:0; color:var(--fg-secondary); font-size:11.5px;
+    display:flex; gap:8px; flex-wrap:wrap; align-items:center;
+  }
+  .content-meta .meta .sep{color:var(--fg-muted)}
+  .content-meta .meta strong{color:var(--fg); font-weight:600}
+
+    /* ── App body — sidebar + content ───────────────────────────── */
+  .app-body{
+    display:flex; align-items:flex-start;
+    height:100vh;
+    overflow:hidden;
+  }
+
+  /* ── Sidebar ─────────────────────────────────────────────────── */
+  aside.sidebar{
+    width:260px; flex-shrink:0;
+    background:var(--sidebar-bg);
+    border-right:1px solid var(--border-subtle);
+    position:sticky; top:0;
+    height:100vh;
+    display:flex; flex-direction:column;
+    overflow:hidden;
+  }
+  .sidebar-label{
+    padding:18px 20px 8px;
+    font-size:10px; font-weight:700; letter-spacing:0.14em;
+    color:var(--fg-muted); text-transform:uppercase;
+    flex-shrink:0;
+  }
+  .stepper-track{
+    flex:1; overflow-y:auto; padding:4px 8px 8px;
+  }
+  .stepper-track button{
+    width:100%; background:transparent; cursor:pointer;
+    padding:10px 12px;
+    display:flex; align-items:center; gap:10px;
+    font-family:inherit; color:var(--fg-secondary);
+    text-align:left; border-radius:var(--radius-md);
+    border:1px solid transparent;
+    transition:background 150ms ease, color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+    margin-bottom:2px;
+  }
+  .stepper-track button:hover{
+    background:var(--bg-subtle); color:var(--fg);
+    border-color:var(--border-subtle);
+  }
+  .stepper-track button.active{
+    color:var(--fg);
+    background:var(--card);
+    border-color:var(--primary);
+    box-shadow:0 1px 4px rgba(0,0,0,0.08);
+  }
+
+  /* Number badge — square pill, filled purple when active */
+  .step-num{
+    width:26px; height:26px; border-radius:7px; flex-shrink:0;
+    display:inline-flex; align-items:center; justify-content:center;
+    font-size:11px; font-weight:700;
+    background:var(--bg-subtle); color:var(--fg-muted);
+    border:1px solid var(--border);
+    font-variant-numeric:tabular-nums;
+    transition:background 150ms ease, color 150ms ease, border-color 150ms ease;
+  }
+  .stepper-track button.active .step-num{
+    background:var(--primary); color:#fff; border-color:var(--primary);
+  }
+  .stepper-track button[data-status="done"] .step-num,
+  .stepper-track button[data-status="approved"] .step-num{
+    background:var(--success); color:#fff; border-color:var(--success);
+  }
+  .stepper-track button[data-status="revising"] .step-num{
+    background:var(--warning); color:#fff; border-color:var(--warning);
+  }
+
+  .step-label{
+    font-size:13px; font-weight:500; flex:1;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+    transition:color 150ms ease;
+  }
+  .stepper-track button.active .step-label{ font-weight:600; color:var(--fg); }
+  .step-badge{ flex-shrink:0; display:flex; align-items:center; }
+
+  /* Status dot (replaces the old circle icon) */
+  .step-icon{
+    width:16px; height:16px; border-radius:50%;
+    background:var(--bg-subtle); color:var(--fg-muted);
+    border:2px solid var(--border);
+    display:inline-flex; align-items:center; justify-content:center;
+    font-size:8px; font-weight:700;
+    position:relative;
+    transition:background 200ms ease, border-color 200ms ease, color 200ms ease;
+  }
+  button[data-status="done"] .step-icon,
+  button[data-status="approved"] .step-icon{
+    background:var(--success); border-color:var(--success); color:#fff;
+  }
+  button[data-status="revising"] .step-icon{
+    background:var(--warning); border-color:var(--warning); color:#fff;
+  }
+  button.active[data-status="pending"] .step-icon{
+    border-color:var(--primary); background:var(--primary-soft); color:var(--primary);
+  }
+  .step-icon svg{width:9px; height:9px; stroke-width:3}
+
+  /* Pulsing amber dot when Copilot is actively running that phase */
+  #stepper button[data-running="true"] .step-icon{position:relative;}
+  #stepper button[data-running="true"] .step-icon::after{
+    content:''; position:absolute; top:-2px; right:-2px;
+    width:7px; height:7px; border-radius:50%;
+    background:var(--warning);
+    animation:pulse-dot 1.4s ease-in-out infinite;
+  }
+  @keyframes pulse-dot{
+    0%,100%{opacity:1; transform:scale(1);}
+    50%{opacity:.4; transform:scale(.7);}
+  }
+
+  /* Progress meter at bottom of sidebar */
+  .stepper-progress{
+    padding:14px 20px 18px;
+    border-top:1px solid var(--border-subtle);
+    flex-shrink:0;
+  }
+  .stepper-progress .pg-label{ display:none; }
+  .pg-bar-wrap{
+    height:4px; background:var(--border); border-radius:var(--radius-pill);
+    overflow:hidden; margin-bottom:8px;
+  }
+  .pg-bar{
+    height:100%; background:var(--primary); border-radius:var(--radius-pill);
+    width:0%; transition:width 600ms ease;
+  }
+  .pg-stats{
+    display:flex; align-items:baseline; justify-content:space-between;
+  }
+  .stepper-progress .pg-pct{
+    font-size:22px; font-weight:700;
+    color:var(--primary); line-height:1;
+    font-feature-settings:"tnum";
+  }
+  .pg-pct-sym{ font-size:13px; opacity:.6; }
+  .stepper-progress .pg-of{
+    font-size:11px; color:var(--fg-muted);
+  }
+
+  /* ── Content area ────────────────────────────────────────────── */
+  .content-area{
+    flex:1; min-width:0;
+    display:flex; flex-direction:column;
+    overflow-y:auto; height:100%;
+  }
+  /* ── Main ────────────────────────────────────────────────────── */
+  main{padding:36px 40px 48px; max-width:900px;}
+  section.panel{
+    display:none;
+    background:var(--card);
+    border:1px solid var(--border);
+    border-radius:var(--radius-lg);
+    padding:36px;
+    margin-bottom:24px;
+    box-shadow:var(--shadow-soft);
+  }
+  section.panel.active{display:block; animation:fadeIn 260ms cubic-bezier(0.16,1,0.3,1)}
+  @keyframes fadeIn{
+    from{opacity:0; transform:translateY(8px)}
+    to{opacity:1; transform:none}
+  }
+  section.panel > h2{
+    margin:0 0 24px; font-size:11px; font-weight:700;
+    color:var(--fg-muted); letter-spacing:.12em; text-transform:uppercase;
+    display:flex; align-items:center; gap:10px;
+  }
+  section.panel > h2::after{
+    content:""; flex:1; height:1px; background:var(--border-subtle);
+  }
+
+  /* ── Markdown content ───────────────────────────────────────── */
+  .content{font-size:14.5px; color:var(--fg)}
+  .content > :first-child{margin-top:0}
+  .content > :last-child{margin-bottom:0}
+  .content h1{
+    font-size:24px; font-weight:700; letter-spacing:-0.02em;
+    border-bottom:1px solid var(--border-subtle);
+    padding-bottom:10px; margin:28px 0 16px;
+  }
+  .content h2{font-size:19px; font-weight:600; margin:24px 0 12px; letter-spacing:-0.01em}
+  .content h3{font-size:16px; font-weight:600; margin:20px 0 10px}
+  .content h4{
+    font-size:12px; font-weight:600; margin:18px 0 8px;
+    color:var(--fg-secondary); text-transform:uppercase; letter-spacing:.06em;
+  }
+  .content p{margin:12px 0; color:var(--fg)}
+  .content em{color:var(--fg-secondary)}
+  .content strong{color:var(--fg); font-weight:600}
+  .content ul,.content ol{padding-left:22px}
+  .content li{margin:6px 0}
+  .content li::marker{color:var(--primary)}
+  .content code{
+    background:var(--code-inline-bg); color:var(--code-inline-fg);
+    padding:1px 7px; border-radius:5px; font-size:0.86em;
+    font-family:'JetBrains Mono',Consolas,Menlo,monospace;
+    font-weight:500;
+  }
+  .content pre{
+    background:var(--code-bg); color:var(--code-fg);
+    padding:16px 18px; border-radius:var(--radius);
+    overflow-x:auto; font-size:13px; margin:14px 0;
+    border:1px solid var(--border);
+  }
+  .content pre code{background:transparent; color:inherit; padding:0; font-size:inherit}
+  .content table{
+    border-collapse:collapse; margin:16px 0; font-size:14px;
+    width:100%; border-radius:var(--radius); overflow:hidden;
+    border:1px solid var(--border);
+  }
+  .content th,.content td{
+    border-bottom:1px solid var(--border-subtle);
+    padding:10px 14px; text-align:left; vertical-align:top;
+  }
+  .content tr:last-child td{border-bottom:0}
+  .content th{
+    background:var(--bg-subtle); font-weight:600;
+    color:var(--fg-secondary); text-transform:uppercase;
+    font-size:11px; letter-spacing:.06em;
+  }
+  .content blockquote{
+    border-left:3px solid var(--primary);
+    padding:8px 0 8px 16px; margin:14px 0;
+    color:var(--fg-secondary); font-style:italic;
+    background:var(--primary-soft);
+    border-radius:0 var(--radius) var(--radius) 0;
+  }
+  .content a{color:var(--primary); text-decoration:none; font-weight:500}
+  .content a:hover{text-decoration:underline}
+  .content .mermaid{
+    background:var(--bg-elevated); padding:16px;
+    border:1px solid var(--border); border-radius:var(--radius);
+    margin:16px 0; text-align:center;
+  }
+
+  .mermaid-fallback{
+    background:var(--code-bg,var(--bg-subtle)); padding:12px 14px;
+    border:1px dashed var(--border); border-radius:var(--radius);
+    margin:16px 0; text-align:left;
+  }
+  .mermaid-fallback-cap{ font-size:11px; color:var(--fg-muted); margin-bottom:6px; }
+  .mermaid-fallback pre{ margin:0; white-space:pre-wrap; font-size:12px; }
+
+  .empty{
+    color:var(--fg-muted); font-style:italic; padding:40px;
+    text-align:center; border:1px dashed var(--border);
+    border-radius:var(--radius); background:var(--bg-subtle);
+  }
+
+  footer{
+    text-align:left; padding:24px 40px 40px;
+    color:var(--fg-muted); font-size:12px;
+  }
+  footer code{
+    background:var(--code-inline-bg); color:var(--code-inline-fg);
+    padding:2px 7px; border-radius:5px;
+    font-family:'JetBrains Mono',Consolas,monospace; font-size:0.92em;
+  }
+  footer .brand-tag{
+    display:inline-flex; align-items:center; gap:6px;
+    color:var(--primary); font-weight:600;
+  }
+
+  @media print{
+    aside.sidebar{display:none}
+    .app-body{display:block}
+    section.panel{display:block !important; page-break-after:always; border:none; box-shadow:none}
+    body{background:#fff}
+    .top-bar::before{display:none}
+    .panel-actions{display:none}
+  }
+
+  /* Per-phase status line (only rendered when window.__REMOTE_EXEC is set
+     and the on-page script reveals it). Sits in a flex header row beside
+     the panel title so it doesn't push markdown content around. Phase
+     triggering itself is owned by the Workspace toolbar's Start control. */
+  .panel-header{
+    display:flex; align-items:center; gap:12px;
+    flex-wrap:wrap;
+    margin-bottom:0.75rem;
+  }
+  .panel-header h2{flex:1; margin:0;}
+  .panel-actions{display:inline-flex; align-items:center; gap:10px;}
+  .panel-actions[hidden]{display:none !important;}
+  .trigger-state{
+    font-size:12px; color:var(--fg-secondary);
+    display:inline-flex; align-items:center; gap:6px;
+    min-height:1.1em;
+  }
+  .trigger-state[data-state="error"]{color:#dc2626;}
+  .trigger-state[data-state="success"]{color:var(--success-fg);}
+  .trigger-state[data-state="blocked"]{color:var(--warning-fg);}
+  .trigger-state a{color:inherit; text-decoration:underline; text-underline-offset:2px;}
+
+  /* Reviews panel (Phase 5). Lives below <main> and is revealed by the
+     remote-exec script when window.__REMOTE_EXEC is set. */
+  .reviews-section{
+    max-width:900px; margin:0 0 24px; padding:0 40px;
+  }
+  .reviews-section[hidden]{display:none !important;}
+  .reviews-header{
+    display:flex; align-items:center; gap:10px; margin-bottom:12px;
+  }
+  .reviews-header h2{margin:0; font-size:18px; font-weight:600;}
+  .reviews-count{
+    display:inline-flex; align-items:center; justify-content:center;
+    min-width:22px; height:22px; padding:0 7px;
+    background:var(--primary-soft); color:var(--primary);
+    border-radius:var(--radius-pill);
+    font-size:12px; font-weight:600;
+  }
+  .reviews-empty{
+    color:var(--fg-muted); font-size:13px;
+    padding:20px 18px; border:1px dashed var(--border);
+    border-radius:var(--radius-md);
+    display:flex; align-items:center; gap:12px;
+  }
+  .reviews-empty .sparkle{font-size:18px;}
+  .reviews-empty.pulsing::after{
+    content:''; width:8px; height:8px; border-radius:50%;
+    background:var(--primary); margin-left:auto;
+    animation:pr-pulse 1.4s ease-in-out infinite;
+  }
+  @keyframes pr-pulse{
+    0%,100%{opacity:.3; transform:scale(.85);}
+    50%{opacity:1; transform:scale(1.1);}
+  }
+  /* Phase 4 — workspace-level "Copilot is working…" strip (persists via
+     localStorage until the running phase's PR appears). */
+  .pipeline-strip{
+    display:flex; align-items:center; gap:10px;
+    padding:12px 16px; margin-bottom:14px;
+    border:1px solid var(--border); border-radius:var(--radius-md);
+    background:var(--primary-soft); color:var(--fg); font-size:13px;
+  }
+  .pipeline-strip .spin{display:inline-block; font-size:15px; animation:hb-spin 2.2s linear infinite;}
+  .pipeline-strip a{color:var(--primary); text-decoration:underline; text-underline-offset:2px;}
+  @keyframes hb-spin{ to{ transform:rotate(360deg); } }
+  /* All-phases-done completion banner */
+  .pipeline-done-banner{
+    display:flex; align-items:center; gap:.5rem;
+    margin-bottom:1rem; padding:.75rem 1rem;
+    background:color-mix(in srgb, var(--success) 10%, transparent);
+    border:1px solid var(--success); border-radius:var(--radius);
+    color:var(--success); font-weight:600; font-size:.95rem;
+  }
+  .pr-card{
+    border:1px solid var(--border); border-radius:var(--radius-md);
+    background:var(--card); box-shadow:var(--shadow-soft);
+    padding:18px 20px; margin-bottom:14px;
+  }
+  /* Frontier — the single PR awaiting the user's action; others dim. */
+  .pr-card.frontier{border-color:var(--primary); box-shadow:0 0 0 1px var(--primary), var(--shadow-elevated);}
+  .pr-card.dimmed{opacity:.6;}
+  .pr-card.dimmed:hover{opacity:1;}
+  .pr-next-action{
+    display:inline-block; margin-bottom:8px;
+    font-size:11px; font-weight:700; letter-spacing:.4px; text-transform:uppercase;
+    color:var(--primary);
+  }
+  /* Reviews load-error state with retry affordance. */
+  .reviews-empty[data-tone="error"]{color:#b91c1c; border-color:#fca5a5;}
+  .reviews-empty[data-tone="error"] .pr-btn{margin-left:auto;}
+  .pr-title-row{
+    display:flex; align-items:center; gap:10px;
+    flex-wrap:wrap; margin-bottom:6px;
+  }
+  .pr-title{flex:1; font-weight:600; font-size:15px; line-height:1.4; color:var(--fg);}
+  .pr-title a{color:inherit; text-decoration:none;}
+  .pr-title a:hover{text-decoration:underline;}
+  .pr-status-pill{
+    display:inline-flex; align-items:center; gap:5px;
+    font-size:11px; font-weight:600; padding:3px 9px;
+    border-radius:var(--radius-pill);
+    background:var(--primary-soft); color:var(--primary);
+    text-transform:none; letter-spacing:0;
+  }
+  .pr-status-pill[data-tone="waiting"]{
+    background:#fef3c7; color:#92400e;
+  }
+  .pr-status-pill[data-tone="changes"]{
+    background:#fee2e2; color:#991b1b;
+  }
+  .pr-status-pill[data-tone="approved"]{
+    background:#d1fae5; color:#065f46;
+  }
+  :root.dark .pr-status-pill[data-tone="waiting"]{background:#78350f33; color:#fcd34d;}
+  :root.dark .pr-status-pill[data-tone="changes"]{background:#7f1d1d33; color:#fca5a5;}
+  :root.dark .pr-status-pill[data-tone="approved"]{background:#06402533; color:#6ee7b7;}
+  .pr-phase-chip{
+    font-size:11px; font-weight:600; padding:3px 8px;
+    background:var(--primary-soft); color:var(--primary);
+    border-radius:var(--radius-pill); letter-spacing:0;
+  }
+  .pr-meta{font-size:13px; color:var(--fg-muted); margin-bottom:12px;}
+  .pr-comments{
+    background:var(--bg-subtle); border-radius:var(--radius);
+    padding:8px 12px; margin-bottom:12px;
+    max-height:160px; overflow-y:auto;
+  }
+  .pr-comment{font-size:12px; margin-bottom:6px; padding-bottom:6px; border-bottom:1px solid var(--border-subtle);}
+  .pr-comment:last-child{border-bottom:none; margin-bottom:0; padding-bottom:0;}
+  .pr-comment .author{font-weight:600; color:var(--fg-secondary);}
+  .pr-comment .body{color:var(--fg); white-space:pre-wrap; word-break:break-word;}
+
+  .pr-actions{
+    display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+    margin-top:4px;
+  }
+  .pr-actions textarea{
+    flex:1 1 100%; min-height:64px;
+    padding:10px 12px;
+    font:inherit; font-size:13px;
+    background:var(--bg-elevated); color:var(--fg);
+    border:1px solid var(--border); border-radius:var(--radius);
+    resize:vertical;
+  }
+  .pr-btn{
+    display:inline-flex; align-items:center; gap:6px;
+    padding:9px 16px; font:inherit; font-size:14px; font-weight:600;
+    border:1px solid var(--border); border-radius:var(--radius);
+    background:var(--bg-elevated); color:var(--fg-secondary);
+    cursor:pointer;
+    transition:background .15s, color .15s, border-color .15s, transform .05s;
+  }
+  .pr-btn:hover:not(:disabled){border-color:var(--primary); color:var(--primary);}
+  .pr-btn:active:not(:disabled){transform:translateY(1px);}
+  .pr-btn:disabled{opacity:.55; cursor:wait;}
+  .pr-btn.primary{
+    background:var(--success); border-color:var(--success); color:#fff;
+    padding:10px 20px; font-size:14px;
+  }
+  .pr-btn.primary:hover:not(:disabled){background:var(--success-fg); border-color:var(--success-fg); color:#fff;}
+  .pr-btn.secondary{
+    background:transparent; border-color:#dc2626; color:#dc2626;
+    padding:10px 18px;
+  }
+  .pr-btn.secondary:hover:not(:disabled){background:#dc2626; color:#fff; border-color:#dc2626;}
+  .pr-btn.ghost{
+    background:transparent; border:none; color:var(--fg-muted);
+    padding:8px 10px;
+  }
+  .pr-btn.ghost:hover:not(:disabled){background:var(--bg-subtle); color:var(--fg);}
+
+  /* "More" menu (Approve only / Reply) — uses <details> for zero-JS toggle. */
+  .pr-more{position:relative;}
+  .pr-more summary{
+    list-style:none; cursor:pointer;
+    display:inline-flex; align-items:center; gap:4px;
+    padding:9px 12px; font-size:14px; font-weight:600;
+    border:1px solid var(--border); border-radius:var(--radius);
+    background:var(--bg-elevated); color:var(--fg-secondary);
+  }
+  .pr-more summary::-webkit-details-marker{display:none;}
+  .pr-more summary:hover{border-color:var(--primary); color:var(--primary);}
+  .pr-more[open] summary{border-color:var(--primary); color:var(--primary);}
+  .pr-more-menu{
+    position:absolute; right:0; top:calc(100% + 4px); z-index:10;
+    min-width:180px;
+    background:var(--card); border:1px solid var(--border);
+    border-radius:var(--radius-md); box-shadow:var(--shadow-soft);
+    padding:6px; display:flex; flex-direction:column; gap:2px;
+  }
+  .pr-more-menu .pr-btn{
+    justify-content:flex-start; width:100%;
+    border:none; background:transparent; padding:8px 12px;
+    font-weight:500;
+  }
+  .pr-more-menu .pr-btn:hover:not(:disabled){background:var(--bg-subtle); color:var(--fg);}
+
+  .pr-feedback{
+    font-size:13px; color:var(--fg-secondary); min-height:1.2em; flex:1 1 100%;
+    padding:0;
+  }
+  .pr-feedback[data-state="error"]{color:#dc2626;}
+  .pr-feedback[data-state="success"]{color:var(--success-fg);}
+  .pr-feedback[data-state="pending"]{color:var(--fg-muted);}
+
+  /* Post-action guided panel — replaces the inline feedback when a major
+     action (approve & merge, request changes) succeeds, so the next step
+     is the most prominent thing on screen. */
+  .pr-guided{
+    flex:1 1 100%;
+    margin-top:8px; padding:14px 16px;
+    border:1px solid var(--border);
+    border-radius:var(--radius-md);
+    background:var(--bg-subtle);
+    display:flex; align-items:center; gap:14px; flex-wrap:wrap;
+  }
+  .pr-guided[data-tone="success"]{
+    border-color:var(--success); background:var(--success-soft, #d1fae5);
+  }
+  :root.dark .pr-guided[data-tone="success"]{background:#06402533;}
+  .pr-guided[data-tone="pending"]{
+    border-color:var(--primary); background:var(--primary-soft);
+  }
+  .pr-guided .msg{
+    flex:1; min-width:200px;
+    font-size:14px; font-weight:600; color:var(--fg);
+    display:inline-flex; align-items:center; gap:8px;
+  }
+  .pr-guided .msg .icon{font-size:18px;}
+  .pr-guided[data-tone="pending"] .msg::after{
+    content:''; width:8px; height:8px; border-radius:50%;
+    background:var(--primary);
+    animation:pr-pulse 1.4s ease-in-out infinite;
+  }
+
+  /* Preview-mode badge for the iframe preview itself (when window.__REMOTE_EXEC
+     is injected with previewMode:true the dashboard hides interactive widgets
+     and stamps this pill into the header). */
+  .pr-preview-mode-pill{
+    display:inline-flex; align-items:center; gap:6px;
+    margin-left:10px;
+    font-size:11px; font-weight:600; letter-spacing:.3px;
+    padding:3px 10px; border-radius:var(--radius-pill);
+    background:#fef3c7; color:#92400e;
+  }
+  :root.dark .pr-preview-mode-pill{background:#78350f33; color:#fcd34d;}
+
+  /* Shared button classes used by dialog + questions panel */
+  .btn-primary{
+    display:inline-flex; align-items:center; gap:6px;
+    padding:9px 18px; font:inherit; font-size:14px; font-weight:600;
+    background:var(--primary); border:1px solid var(--primary); color:#fff;
+    border-radius:var(--radius); cursor:pointer;
+    transition:background .15s, border-color .15s;
+  }
+  .btn-primary:hover:not(:disabled){background:var(--primary-hover,#1d4ed8); border-color:var(--primary-hover,#1d4ed8);}
+  .btn-primary:disabled{opacity:.55; cursor:wait;}
+  .btn-secondary{
+    display:inline-flex; align-items:center; gap:6px;
+    padding:9px 18px; font:inherit; font-size:14px; font-weight:600;
+    background:transparent; border:1px solid var(--border); color:var(--fg-secondary);
+    border-radius:var(--radius); cursor:pointer;
+    transition:background .15s, border-color .15s;
+  }
+  .btn-secondary:hover:not(:disabled){border-color:var(--primary); color:var(--primary);}
+
+  /* Copilot-questions banner */
+  .questions-section{
+    max-width:1140px; margin:24px auto 0; padding:0 24px;
+    background:var(--bg-elevated); border:1px solid #fbbf24;
+    border-radius:var(--radius-md); padding:16px 20px;
+  }
+  .questions-section[hidden]{display:none !important;}
+  .questions-header{
+    display:flex; align-items:center; gap:10px; margin-bottom:12px;
+  }
+  .questions-icon{font-size:20px; color:#d97706;}
+  .questions-header h2{margin:0; font-size:18px; font-weight:600; flex:1;}
+  .question-card{
+    background:var(--bg-subtle); border-radius:var(--radius);
+    padding:10px 14px; margin-bottom:10px;
+    border-left:3px solid #fbbf24;
+  }
+  .question-meta{font-size:12px; color:var(--fg-muted); display:block; margin-bottom:4px;}
+  .question-body{font-size:14px; color:var(--fg); white-space:pre-wrap; word-break:break-word;}
+  .questions-reply{margin-top:12px; display:flex; flex-direction:column; gap:8px;}
+  .questions-reply textarea{
+    font:inherit; font-size:13px;
+    padding:10px 12px; border:1px solid var(--border); border-radius:var(--radius);
+    background:var(--bg-elevated); color:var(--fg); resize:vertical;
+  }
+  .questions-reply .reply-row{display:flex; align-items:center; gap:10px;}
+  #questions-reply-state{font-size:13px; color:var(--fg-muted);}
+
+  /* Structured question controls (dynamic query + options) */
+  .q-options{display:flex; flex-direction:column; gap:6px; margin:10px 0;}
+  .q-option{
+    display:flex; align-items:center; gap:8px; font-size:14px; color:var(--fg);
+    cursor:pointer; padding:7px 11px; border:1px solid var(--border);
+    border-radius:var(--radius); background:var(--bg-elevated);
+    transition:border-color .15s;
+  }
+  .q-option:hover{border-color:var(--primary);}
+  .q-option input{margin:0; flex:none;}
+  .q-freeform{
+    width:100%; box-sizing:border-box; font:inherit; font-size:13px;
+    padding:8px 10px; border:1px solid var(--border); border-radius:var(--radius);
+    background:var(--bg-elevated); color:var(--fg); resize:vertical; margin-top:8px;
+  }
+  .q-submit-row{display:flex; align-items:center; gap:10px; margin-top:12px;}
+  .q-state{font-size:13px; color:var(--fg-muted);}
+  .question-card.q-answered{opacity:.55;}
+  .question-card.q-answered .q-options{pointer-events:none;}
+  .questions-resume-row{margin-top:16px; padding-top:12px; border-top:1px solid var(--border); display:flex; align-items:center; gap:12px; flex-wrap:wrap;}
+  .questions-resume-hint{font-size:13px; color:var(--fg-muted); flex:1; min-width:180px;}
+
+  /* Copilot needs-input panel */
+  .needs-input-section{
+    max-width:1140px; margin:24px auto 0;
+    background:var(--bg-elevated); border:1px solid #60a5fa;
+    border-radius:var(--radius-md); padding:16px 20px;
+  }
+  .needs-input-section[hidden]{display:none !important;}
+  .needs-input-icon{color:#2563eb;}
+  .needs-input-hint{margin:0 0 12px; font-size:13px; color:var(--fg-muted);}
+  .needs-input-card{
+    background:var(--bg-subtle); border-radius:var(--radius);
+    padding:10px 14px; margin-bottom:10px;
+    border-left:3px solid #60a5fa;
+  }
+  .needs-input-card .needs-input-provide{margin-top:10px;}
+
+  /* Input-collection dialog */
+  dialog.inputs-dialog{
+    padding:0; border:1px solid var(--border); border-radius:var(--radius-md);
+    background:var(--card); color:var(--fg);
+    box-shadow:var(--shadow-soft); max-width:480px; width:100%;
+  }
+  dialog.inputs-dialog::backdrop{background:rgba(0,0,0,.4);}
+  dialog.inputs-dialog form{padding:24px; display:flex; flex-direction:column; gap:16px;}
+  dialog.inputs-dialog h3{margin:0; font-size:17px; font-weight:600;}
+  .inputs-hint{margin:0; font-size:13px; color:var(--fg-muted);}
+  #inputs-fields{display:flex; flex-direction:column; gap:12px;}
+  #inputs-fields label{
+    display:flex; flex-direction:column; gap:4px;
+    font-size:13px; font-weight:500; text-transform:capitalize;
+  }
+  #inputs-fields input{
+    font:inherit; font-size:14px;
+    padding:9px 12px; border:1px solid var(--border); border-radius:var(--radius);
+    background:var(--bg-elevated); color:var(--fg);
+  }
+  #inputs-fields textarea{
+    font:inherit; font-size:14px; text-transform:none; resize:vertical; min-height:64px;
+    padding:9px 12px; border:1px solid var(--border); border-radius:var(--radius);
+    background:var(--bg-elevated); color:var(--fg);
+  }
+  #inputs-fields .input-sub{
+    font-size:12px; font-weight:400; color:var(--fg-muted); text-transform:none;
+  }
+  #inputs-fields input:focus,#inputs-fields textarea:focus{outline:2px solid var(--primary); outline-offset:1px;}
+  .inputs-actions{display:flex; gap:10px; justify-content:flex-end;}
+</style>
+</head>
+<body>
+
+
+<div class="app-body">
+
+  <aside class="sidebar" id="stepper">
+    <div class="sidebar-label">Phases</div>
+    <div class="stepper-track">
+      <button data-step="0" data-phase="define" class="active">
+        <span class="step-num">01</span>
+        <span class="step-label">Define</span>
+        <span class="step-badge"><span class="step-icon" data-step-number="1">1</span></span>
+      </button>
+      <button data-step="1" data-phase="plan">
+        <span class="step-num">02</span>
+        <span class="step-label">Plan</span>
+        <span class="step-badge"><span class="step-icon" data-step-number="2">2</span></span>
+      </button>
+      <button data-step="2" data-phase="build">
+        <span class="step-num">03</span>
+        <span class="step-label">Build</span>
+        <span class="step-badge"><span class="step-icon" data-step-number="3">3</span></span>
+      </button>
+      <button data-step="3" data-phase="verify">
+        <span class="step-num">04</span>
+        <span class="step-label">Verify</span>
+        <span class="step-badge"><span class="step-icon" data-step-number="4">4</span></span>
+      </button>
+      <button data-step="4" data-phase="publish">
+        <span class="step-num">05</span>
+        <span class="step-label">Publish</span>
+        <span class="step-badge"><span class="step-icon" data-step-number="5">5</span></span>
+      </button>
+      <button data-step="5" data-phase="automate">
+        <span class="step-num">06</span>
+        <span class="step-label">Automate</span>
+        <span class="step-badge"><span class="step-icon" data-step-number="6">6</span></span>
+      </button>
+      <button data-step="6" data-phase="learn">
+        <span class="step-num">07</span>
+        <span class="step-label">Learn</span>
+        <span class="step-badge"><span class="step-icon" data-step-number="7">7</span></span>
+      </button>
+    </div>
+    <div class="stepper-progress" aria-label="Pipeline progress">
+      <span class="pg-label">Guide Progress</span>
+      <div class="pg-bar-wrap"><div class="pg-bar" id="pg-bar"></div></div>
+      <div class="pg-stats">
+        <span class="pg-pct"><span id="pg-pct-num">0</span><span class="pg-pct-sym">%</span></span>
+        <span class="pg-of"><span id="pg-done">0</span> of <span id="pg-total">7</span></span>
+      </div>
+    </div>
+  </aside>
+
+  <div class="content-area">
+    <div class="content-meta">
+      <div class="content-meta-left">
+        <h1>qta-ws-testgen-automation <span class="status-pill">SDLC DASHBOARD</span></h1>
+        <p class="meta">
+        <span>Harness: <strong>qta-qe-testgen-automation-harness</strong></span><span class="sep">·</span>
+        <span>From a new JIRA requirement ID to reviewed tests in JIRA and automation scripts in the framework repo.</span><span class="sep">·</span>
+        <span>Last viewed <span id="updated">—</span></span>
+      </p>
+      </div>
+      <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Toggle theme" title="Toggle theme">
+        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+      </button>
+    </div>
+    <main>
+    <section class="panel active" data-panel="0">
+      <div class="panel-header">
+        <h2>Define · 2 tasks</h2>
+        <div class="panel-actions" data-remote-exec-only hidden>
+          <span class="trigger-state" data-trigger-state="define" aria-live="polite"></span>
+        </div>
+      </div>
+      <div class="content" data-render="define"></div>
+    </section>
+    <section class="panel" data-panel="1">
+      <div class="panel-header">
+        <h2>Plan · 3 tasks</h2>
+        <div class="panel-actions" data-remote-exec-only hidden>
+          <span class="trigger-state" data-trigger-state="plan" aria-live="polite"></span>
+        </div>
+      </div>
+      <div class="content" data-render="plan"></div>
+    </section>
+    <section class="panel" data-panel="2">
+      <div class="panel-header">
+        <h2>Build · 2 tasks</h2>
+        <div class="panel-actions" data-remote-exec-only hidden>
+          <span class="trigger-state" data-trigger-state="build" aria-live="polite"></span>
+        </div>
+      </div>
+      <div class="content" data-render="build"></div>
+    </section>
+    <section class="panel" data-panel="3">
+      <div class="panel-header">
+        <h2>Verify · 1 task</h2>
+        <div class="panel-actions" data-remote-exec-only hidden>
+          <span class="trigger-state" data-trigger-state="verify" aria-live="polite"></span>
+        </div>
+      </div>
+      <div class="content" data-render="verify"></div>
+    </section>
+    <section class="panel" data-panel="4">
+      <div class="panel-header">
+        <h2>Publish · 2 tasks</h2>
+        <div class="panel-actions" data-remote-exec-only hidden>
+          <span class="trigger-state" data-trigger-state="publish" aria-live="polite"></span>
+        </div>
+      </div>
+      <div class="content" data-render="publish"></div>
+    </section>
+    <section class="panel" data-panel="5">
+      <div class="panel-header">
+        <h2>Automate · 4 tasks</h2>
+        <div class="panel-actions" data-remote-exec-only hidden>
+          <span class="trigger-state" data-trigger-state="automate" aria-live="polite"></span>
+        </div>
+      </div>
+      <div class="content" data-render="automate"></div>
+    </section>
+    <section class="panel" data-panel="6">
+      <div class="panel-header">
+        <h2>Learn · 1 task</h2>
+        <div class="panel-actions" data-remote-exec-only hidden>
+          <span class="trigger-state" data-trigger-state="learn" aria-live="polite"></span>
+        </div>
+      </div>
+      <div class="content" data-render="learn"></div>
+    </section>
+    </main>
+
+    <section class="reviews-section" id="reviews-section" data-remote-exec-only hidden>
+      <div class="reviews-header">
+        <h2>Review &amp; approve Copilot&rsquo;s work</h2>
+        <span class="reviews-count" id="reviews-count">0</span>
+      </div>
+      <div id="reviews-list">
+        <div class="reviews-empty" id="reviews-empty"><span class="sparkle">✨</span><span>Loading open Copilot PRs…</span></div>
+      </div>
+    </section>
+
+    <footer>
+      Each phase orchestrator updates its own block as the pipeline runs.<br>
+      <span style="display:inline-block;margin-top:10px">Powered by <span class="brand-tag">Harness Builder</span> · Infosys Topaz Fabric</span>
+    </footer>
+  </div>
+
+</div>
+
+<!-- Copilot mid-phase question banner — revealed when Copilot posts a question on the issue -->
+<section id="copilot-questions" class="questions-section" data-remote-exec-only hidden>
+  <div class="questions-header">
+    <span class="questions-icon">&#9888;</span>
+    <h2>Copilot has a question</h2>
+    <button type="button" id="questions-dismiss" class="btn-secondary">Dismiss</button>
+  </div>
+  <div id="questions-list"></div>
+  <div id="questions-resume-row" class="questions-resume-row" hidden>
+    <span class="questions-resume-hint">All questions answered — Copilot will continue with your inputs.</span>
+    <button type="button" id="questions-resume-btn" class="btn-primary">Resume Phase</button>
+    <span id="questions-resume-state" aria-live="polite"></span>
+  </div>
+  <div class="questions-reply">
+    <textarea id="questions-reply-body" placeholder="Your answer for Copilot…" rows="3"></textarea>
+    <button type="button" id="questions-reply-btn" class="btn-primary">Reply</button>
+    <span id="questions-reply-state" aria-live="polite"></span>
+  </div>
+</section>
+
+<!-- Copilot needs-input panel — revealed when Copilot posts an [auto-pilot] needs-input comment -->
+<section id="copilot-needs-input" class="needs-input-section" data-remote-exec-only hidden>
+  <div class="questions-header">
+    <span class="questions-icon needs-input-icon">&#9993;</span>
+    <h2>Copilot needs your input</h2>
+    <button type="button" id="needs-input-dismiss" class="btn-secondary">Dismiss</button>
+  </div>
+  <p class="needs-input-hint">This phase paused because it needs a value only you can provide. Click <strong>Provide inputs &amp; re-run</strong> to supply it and continue.</p>
+  <div id="needs-input-list"></div>
+</section>
+
+<!-- Input-collection dialog — shown before triggering a phase when skill placeholders need values -->
+<dialog id="inputs-dialog" class="inputs-dialog">
+  <form method="dialog" id="inputs-form">
+    <h3>Inputs required for this phase</h3>
+    <p class="inputs-hint">Fill in these values so Copilot doesn&rsquo;t have to guess. They replace
+      <code>{placeholder}</code> tokens in the skill files.</p>
+    <div id="inputs-fields"></div>
+    <div class="inputs-actions">
+      <button type="submit" class="btn-primary">Start phase</button>
+      <button type="button" id="inputs-cancel">Cancel</button>
+    </div>
+  </form>
+</dialog>
+
+<!--
+============================================================================
+  PHASE CONTENT (markdown). Each phase orchestrator updates its own block.
+  Edit the text BETWEEN the BEGIN and END markers — do not remove the markers.
+============================================================================
+-->
+
+<script type="text/markdown" data-stage="define">
+<!-- BEGIN: define -->
+*Awaiting **Define** phase execution.*
+
+When this phase runs, the agent replaces this block with a plain-language summary anyone can follow:
+
+- **In plain terms** — what happened and why it matters
+- **The plan** — what this phase set out to do
+- **How it was done** — the approach and key decisions
+- **Highlights** — the key outcomes and specifics (counts, decisions, risks)
+- **A diagram** — a visual of the work, where it helps
+- **Deliverables** — a link to every file produced, described
+- **What's next** — the next phase to review
+
+The **Define** step above flips to done once its files exist.
+
+Tasks in this phase:
+- `/qta_fetch_requirement_task`
+- `/qta_clarify_gaps_task`
+<!-- END: define -->
+</script>
+
+<script type="text/markdown" data-stage="plan">
+<!-- BEGIN: plan -->
+*Awaiting **Plan** phase execution.*
+
+When this phase runs, the agent replaces this block with a plain-language summary anyone can follow:
+
+- **In plain terms** — what happened and why it matters
+- **The plan** — what this phase set out to do
+- **How it was done** — the approach and key decisions
+- **Highlights** — the key outcomes and specifics (counts, decisions, risks)
+- **A diagram** — a visual of the work, where it helps
+- **Deliverables** — a link to every file produced, described
+- **What's next** — the next phase to review
+
+The **Plan** step above flips to done once its files exist.
+
+Tasks in this phase:
+- `/qta_retrieve_context_task`
+- `/qta_impact_analysis_task`
+- `/qta_classify_existing_tests_task`
+<!-- END: plan -->
+</script>
+
+<script type="text/markdown" data-stage="build">
+<!-- BEGIN: build -->
+*Awaiting **Build** phase execution.*
+
+When this phase runs, the agent replaces this block with a plain-language summary anyone can follow:
+
+- **In plain terms** — what happened and why it matters
+- **The plan** — what this phase set out to do
+- **How it was done** — the approach and key decisions
+- **Highlights** — the key outcomes and specifics (counts, decisions, risks)
+- **A diagram** — a visual of the work, where it helps
+- **Deliverables** — a link to every file produced, described
+- **What's next** — the next phase to review
+
+The **Build** step above flips to done once its files exist.
+
+Tasks in this phase:
+- `/qta_design_tests_task`
+- `/qta_build_review_pack_task`
+<!-- END: build -->
+</script>
+
+<script type="text/markdown" data-stage="verify">
+<!-- BEGIN: verify -->
+*Awaiting **Verify** phase execution.*
+
+When this phase runs, the agent replaces this block with a plain-language summary anyone can follow:
+
+- **In plain terms** — what happened and why it matters
+- **The plan** — what this phase set out to do
+- **How it was done** — the approach and key decisions
+- **Highlights** — the key outcomes and specifics (counts, decisions, risks)
+- **A diagram** — a visual of the work, where it helps
+- **Deliverables** — a link to every file produced, described
+- **What's next** — the next phase to review
+
+The **Verify** step above flips to done once its files exist.
+
+Tasks in this phase:
+- `/qta_ai_review_task`
+<!-- END: verify -->
+</script>
+
+<script type="text/markdown" data-stage="publish">
+<!-- BEGIN: publish -->
+*Awaiting **Publish** phase execution.*
+
+When this phase runs, the agent replaces this block with a plain-language summary anyone can follow:
+
+- **In plain terms** — what happened and why it matters
+- **The plan** — what this phase set out to do
+- **How it was done** — the approach and key decisions
+- **Highlights** — the key outcomes and specifics (counts, decisions, risks)
+- **A diagram** — a visual of the work, where it helps
+- **Deliverables** — a link to every file produced, described
+- **What's next** — the next phase to review
+
+The **Publish** step above flips to done once its files exist.
+
+Tasks in this phase:
+- `/qta_publish_to_jira_task`
+- `/qta_verify_publish_task`
+<!-- END: publish -->
+</script>
+
+<script type="text/markdown" data-stage="automate">
+<!-- BEGIN: automate -->
+*Awaiting **Automate** phase execution.*
+
+When this phase runs, the agent replaces this block with a plain-language summary anyone can follow:
+
+- **In plain terms** — what happened and why it matters
+- **The plan** — what this phase set out to do
+- **How it was done** — the approach and key decisions
+- **Highlights** — the key outcomes and specifics (counts, decisions, risks)
+- **A diagram** — a visual of the work, where it helps
+- **Deliverables** — a link to every file produced, described
+- **What's next** — the next phase to review
+
+The **Automate** step above flips to done once its files exist.
+
+Tasks in this phase:
+- `/qta_find_automation_base_task`
+- `/qta_generate_scripts_task`
+- `/qta_open_framework_pr_task`
+- `/qta_smoke_run_task`
+<!-- END: automate -->
+</script>
+
+<script type="text/markdown" data-stage="learn">
+<!-- BEGIN: learn -->
+*Awaiting **Learn** phase execution.*
+
+When this phase runs, the agent replaces this block with a plain-language summary anyone can follow:
+
+- **In plain terms** — what happened and why it matters
+- **The plan** — what this phase set out to do
+- **How it was done** — the approach and key decisions
+- **Highlights** — the key outcomes and specifics (counts, decisions, risks)
+- **A diagram** — a visual of the work, where it helps
+- **Deliverables** — a link to every file produced, described
+- **What's next** — the next phase to review
+
+The **Learn** step above flips to done once its files exist.
+
+Tasks in this phase:
+- `/qta_testgen_learn_task`
+<!-- END: learn -->
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js" onerror="(function(){document.querySelectorAll('.mermaid').forEach(function(el){var w=document.createElement('div');w.className='mermaid-fallback';var c=document.createElement('div');c.className='mermaid-fallback-cap';c.textContent='Diagram source — mermaid.js unavailable on this network';var p=document.createElement('pre');p.textContent=(el.textContent||'').trim();w.appendChild(c);w.appendChild(p);el.replaceWith(w);});})()"></script>
+<script>
+(function(){
+  function strip(raw){
+    return raw
+      .replace(/<!--\s*BEGIN:[^>]*-->/g, '')
+      .replace(/<!--\s*END:[^>]*-->/g, '')
+      .trim();
+  }
+
+  function mdEsc(t){ return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+  function mdInline(t){
+    t = t.replace(/`([^`]+)`/g, function(_,c){ return '<code>'+mdEsc(c)+'</code>'; });
+    t = t.replace(/\*\*\*(.+?)\*\*\*/g,'<strong><em>$1</em></strong>');
+    t = t.replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>');
+    t = t.replace(/\*(.+?)\*/g,'<em>$1</em>');
+    t = t.replace(/\[([^\]]+)\]\(([^)]+)\)/g,'<a href="$2" target="_blank" rel="noopener">$1</a>');
+    return t;
+  }
+
+  function mdToHtml(md){
+    var lines = md.split('\n'), out = '', lst = null;
+    var inCode = false, lang = '', buf = [], tbl = [];
+    function endList(){ if(lst){ out += '</'+lst+'>\n'; lst = null; } }
+    function isTblRow(l){ return /^\|.+\|/.test(l.trim()); }
+    function isTblSep(l){ return /^[\|:\-\s]+$/.test(l.trim()) && l.indexOf('-') !== -1; }
+    function parseTblCells(l){ return l.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map(function(c){ return c.trim(); }); }
+    function flushTable(){
+      if(!tbl.length) return;
+      var rows = tbl; tbl = [];
+      if(rows.length < 1) return;
+      var hdrs = parseTblCells(rows[0]);
+      out += '<table>\n<thead>\n<tr>';
+      hdrs.forEach(function(h){ out += '<th>'+mdInline(h)+'</th>'; });
+      out += '</tr>\n</thead>\n';
+      var bodyStart = rows.length > 1 && isTblSep(rows[1]) ? 2 : 1;
+      if(bodyStart < rows.length){ out += '<tbody>\n'; for(var r=bodyStart;r<rows.length;r++){ out += '<tr>'; parseTblCells(rows[r]).forEach(function(c){ out += '<td>'+mdInline(c)+'</td>'; }); out += '</tr>\n'; } out += '</tbody>\n'; }
+      out += '</table>\n';
+    }
+    for(var i = 0; i < lines.length; i++){
+      var ln = lines[i];
+      if(inCode){
+        if(/^```/.test(ln)){ inCode = false;
+          if(lang === 'mermaid') out += '<div class="mermaid">'+buf.join('\n')+'</div>\n';
+          else out += '<pre><code>'+mdEsc(buf.join('\n'))+'</code></pre>\n';
+          buf = []; lang = '';
+        } else buf.push(ln);
+        continue;
+      }
+      if(isTblRow(ln)){ endList(); tbl.push(ln); continue; }
+      if(tbl.length){ flushTable(); }
+      var cm = ln.match(/^```(\w*)/);
+      if(cm){ endList(); inCode = true; lang = cm[1]||''; buf = []; continue; }
+      var hm = ln.match(/^(#{1,6})\s+(.*)/);
+      if(hm){ endList(); var lv = hm[1].length; out += '<h'+lv+'>'+mdInline(hm[2])+'</h'+lv+'>\n'; continue; }
+      if(/^---+$/.test(ln.trim())){ endList(); out += '<hr>\n'; continue; }
+      var bq = ln.match(/^>\s?(.*)/);
+      if(bq){ endList(); out += '<blockquote><p>'+mdInline(bq[1])+'</p></blockquote>\n'; continue; }
+      var ul = ln.match(/^[-*+]\s+(.*)/);
+      if(ul){ if(lst !== 'ul'){ endList(); out += '<ul>\n'; lst = 'ul'; } out += '<li>'+mdInline(ul[1])+'</li>\n'; continue; }
+      var ol = ln.match(/^\d+\.\s+(.*)/);
+      if(ol){ if(lst !== 'ol'){ endList(); out += '<ol>\n'; lst = 'ol'; } out += '<li>'+mdInline(ol[1])+'</li>\n'; continue; }
+      if(!ln.trim()){ endList(); out += '\n'; continue; }
+      endList(); out += '<p>'+mdInline(ln)+'</p>\n';
+    }
+    flushTable();
+    endList();
+    return out;
+  }
+
+  document.querySelectorAll('[data-render]').forEach(function(el){
+    var stage = el.getAttribute('data-render');
+    var src = document.querySelector('script[data-stage="' + stage + '"]');
+    if (!src) { el.innerHTML = '<div class="empty">No content.</div>'; return; }
+    var raw = strip(src.textContent || '');
+    if (!raw) { el.innerHTML = '<div class="empty">No content.</div>'; return; }
+    el.innerHTML = mdToHtml(raw);
+  });
+
+  if (window.mermaid) {
+    try {
+      // Render manually (not startOnLoad) so a diagram with a syntax error
+      // degrades to its source text instead of Mermaid's error "bomb" graphic.
+      mermaid.initialize({ startOnLoad: false, theme: 'default', securityLevel: 'loose', suppressErrorRendering: true });
+      document.querySelectorAll('.mermaid').forEach(function(el, i){
+        var code = (el.textContent || '').trim();
+        // An empty or comment-only fence would render as a blank bordered box —
+        // drop it entirely instead.
+        if (!code || !/[A-Za-z]/.test(code.replace(/%%.*$/gm, ''))) { el.remove(); return; }
+        Promise.resolve()
+          .then(function(){ return mermaid.parse(code); })
+          .then(function(){ return mermaid.render('mmd-' + i, code); })
+          .then(function(out){ el.innerHTML = out.svg; })
+          .catch(function(){
+            var wrap = document.createElement('div');
+            wrap.className = 'mermaid-fallback';
+            var cap = document.createElement('div');
+            cap.className = 'mermaid-fallback-cap';
+            cap.textContent = 'Diagram source (could not render)';
+            var pre = document.createElement('pre');
+            pre.textContent = code;
+            wrap.appendChild(cap);
+            wrap.appendChild(pre);
+            el.replaceWith(wrap);
+          });
+      });
+    } catch (e) { /* swallow */ }
+  } else {
+    document.querySelectorAll('.mermaid').forEach(function(el){
+      var w = document.createElement('div');
+      w.className = 'mermaid-fallback';
+      var c = document.createElement('div');
+      c.className = 'mermaid-fallback-cap';
+      c.textContent = 'Diagram source — mermaid.js unavailable on this network';
+      var p = document.createElement('pre');
+      p.textContent = (el.textContent || '').trim();
+      w.appendChild(c);
+      w.appendChild(p);
+      el.replaceWith(w);
+    });
+  }
+
+  var buttons = document.querySelectorAll('#stepper button');
+  var panels = document.querySelectorAll('section.panel');
+  buttons.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      buttons.forEach(function(b){ b.classList.remove('active'); });
+      panels.forEach(function(p){ p.classList.remove('active'); });
+      btn.classList.add('active');
+      var step = btn.getAttribute('data-step');
+      var panel = document.querySelector('section.panel[data-panel="' + step + '"]');
+      if (panel) panel.classList.add('active');
+    });
+  });
+
+  var phaseKeys = ["define","plan","build","verify","publish","automate","learn"];
+  var phaseGroups = [["define"],["plan"],["build"],["verify"],["publish"],["automate"],["learn"]];
+  var CHECK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>';
+  var statuses = phaseKeys.map(function(key, i){
+    var status = document.body.getAttribute('data-status-' + key) || 'pending';
+    var btn = document.querySelector('#stepper button[data-step="' + i + '"]');
+    if (btn) {
+      btn.setAttribute('data-status', status);
+      var icon = btn.querySelector('.step-icon');
+      if (icon) {
+        // Swap the number for a checkmark on done/approved; keep the number otherwise.
+        if (status === 'done' || status === 'approved') {
+          icon.innerHTML = CHECK_SVG;
+        } else {
+          icon.textContent = icon.getAttribute('data-step-number') || (i + 1);
+        }
+      }
+    }
+    return status;
+  });
+  // Connecting-line colour: each step's line reflects whether the PREVIOUS step is complete.
+  phaseKeys.forEach(function(key, i){
+    if (i === 0) return;
+    var btn = document.querySelector('#stepper button[data-step="' + i + '"]');
+    if (!btn) return;
+    var prev = statuses[i - 1];
+    btn.setAttribute('data-prev-done', String(prev === 'done' || prev === 'approved'));
+  });
+  // Progress meter.
+  var done = statuses.filter(function(s){ return s === 'done' || s === 'approved'; }).length;
+  var total = phaseKeys.length;
+  var pct = total === 0 ? 0 : Math.round((done / total) * 100);
+  var setText = function(id, value){ var el = document.getElementById(id); if (el) el.textContent = String(value); };
+  setText('pg-pct-num', pct);
+  setText('pg-done', done);
+  setText('pg-total', total);
+  var pgBar = document.getElementById('pg-bar'); if (pgBar) pgBar.style.width = pct + '%';
+
+  var u = document.getElementById('updated');
+  if (u) {
+    var d = new Date();
+    var pad = function(n){ return n < 10 ? '0' + n : '' + n; };
+    u.textContent = d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate())
+                  + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+  }
+
+  // Theme toggle: cycle dark <-> light, persist to localStorage.
+  // If neither class is set, the user is following OS preference — first
+  // click flips to the opposite of current OS theme so the change is visible.
+  var toggle = document.getElementById('theme-toggle');
+  if (toggle) {
+    toggle.addEventListener('click', function(){
+      var root = document.documentElement;
+      var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      var currentlyDark = root.classList.contains('dark') ||
+                          (!root.classList.contains('light') && prefersDark);
+      root.classList.remove('dark','light');
+      var next = currentlyDark ? 'light' : 'dark';
+      root.classList.add(next);
+      try { localStorage.setItem('dashboard-theme', next); } catch (e) { /* ignore */ }
+    });
+  }
+
+  // Live theme sync from the host app (preview iframe). The trusted parent posts
+  // { type:'theme-change', payload:{ theme } } whenever the app theme changes so
+  // an already-loaded dashboard follows along without a reload.
+  window.addEventListener('message', function(ev){
+    var d = ev && ev.data;
+    if (!d || d.type !== 'theme-change' || !d.payload) return;
+    var t = d.payload.theme;
+    if (t !== 'dark' && t !== 'light') return;
+    var root = document.documentElement;
+    root.classList.remove('dark','light');
+    root.classList.add(t);
+    try { localStorage.setItem('dashboard-theme', t); } catch (e) { /* ignore */ }
+  });
+})();
+</script>
+
+<!--
+============================================================================
+  REMOTE EXECUTION CONTROLS (Phase 2).
+  This block stays inert when the dashboard is opened directly from the repo
+  (no API to talk to). When the backend serves it via /github/serve-dashboard
+  it injects window.__REMOTE_EXEC = { workspaceId, owner, repo, ... } in the
+  <head>; only then do we reveal the Run buttons and wire them up to POST
+  /github/trigger-phase. Same-origin fetch keeps parent-app CSPs happy.
+============================================================================
+-->
+<script>
+(function(){
+  var ctx = window.__REMOTE_EXEC;
+  if (!ctx || !ctx.workspaceId || !ctx.owner || !ctx.repo) return;
+
+  // Compute the API base from the page URL: the dashboard is served at
+  // "<apiBase>/github/serve-dashboard/<workspaceId>" (or, in preview mode,
+  // "<apiBase>/github/pr-dashboard-preview/<workspaceId>"). Strip whichever
+  // marker is present to recover the API prefix.
+  var apiBase = (function(){
+    var loc = window.location;
+    var markers = ['/github/serve-dashboard/', '/github/pr-dashboard-preview/'];
+    for (var i = 0; i < markers.length; i++) {
+      var idx = loc.pathname.indexOf(markers[i]);
+      if (idx >= 0) return loc.origin + loc.pathname.slice(0, idx);
+    }
+    return loc.origin + loc.pathname;
+  })();
+
+  // ── Auth hand-off from the embedding app ────────────────────────────────
+  // Every /github/* endpoint authorizes the caller now (the workspace PAT is
+  // no longer an unauthenticated free pass), but an iframe can't read the
+  // parent's token store. So the parent posts the bearer in: we ask for it on
+  // load, it answers, and it re-posts whenever the token changes. Calls made
+  // before it lands are queued rather than fired bare and 401'd.
+  var _authToken = '';
+  var _authWaiters = [];
+  var _embedded = window.parent !== window;
+
+  window.addEventListener('message', function(ev){
+    // Only the embedding parent may hand us a token. The origin isn't pinned:
+    // a token from anywhere else is just someone else's identity, which gains
+    // an attacker nothing. The direction that matters — OUR token going out —
+    // is controlled by the parent posting to an explicit targetOrigin.
+    if (ev.source !== window.parent) return;
+    var d = ev.data;
+    if (!d || d.type !== 'harness-auth' || typeof d.token !== 'string' || !d.token) return;
+    _authToken = d.token;
+    var waiters = _authWaiters.splice(0);
+    for (var i = 0; i < waiters.length; i++) waiters[i]();
+  });
+
+  function requestParentToken(){
+    if (!_embedded) return;
+    // The request carries no secret, so '*' is fine here.
+    try { window.parent.postMessage({ type: 'harness-auth-request' }, '*'); } catch (e) { /* ignore */ }
+  }
+  requestParentToken();
+
+  // fetch() wrapper: waits (briefly) for the parent's token, then attaches it.
+  // Drop-in for the bare fetch calls below — same signature, same promise.
+  function apiFetch(url, opts){
+    opts = opts || {};
+    var fire = function(){
+      var h = opts.headers || {};
+      if (_authToken) h['Authorization'] = 'Bearer ' + _authToken;
+      opts.headers = h;
+      return fetch(url, opts);
+    };
+    if (_authToken || !_embedded) return fire();
+    return new Promise(function(resolve, reject){
+      var done = false;
+      var go = function(){ if (done) return; done = true; fire().then(resolve, reject); };
+      _authWaiters.push(go);
+      requestParentToken();
+      // Don't hang forever if the parent never answers — let the call go and
+      // surface the 401 rather than silently doing nothing.
+      setTimeout(go, 4000);
+    });
+  }
+
+  // Backend errors are {detail: "..."} or, for the "connect your own GitHub
+  // account" refusal, {detail: {code, message}}. Flatten both so a 403 shows
+  // the actual instruction instead of "[object Object]".
+  // (No backticks in here — this whole script sits inside a TS template literal.)
+  function errText(body, fallback){
+    var d = body && body.detail;
+    if (!d) return fallback;
+    if (typeof d === 'string') return d;
+    if (d.code === 'github_token_required') {
+      return (d.message || 'Connect your GitHub account.') +
+             ' Use "Connect GitHub" in the toolbar above this dashboard.';
+    }
+    return d.message || fallback;
+  }
+
+  // Preview mode — the dashboard is being rendered inside a PR-card preview
+  // iframe (see /github/pr-dashboard-preview). Suppress all interactive
+  // widgets (Run buttons, Reviews panel) so the iframe is a pure read-only
+  // view of what the dashboard will look like after the PR merges, and stamp
+  // a "Preview of PR #N" pill into the header so the reader knows the
+  // context. Returning early prevents recursive review-loading.
+  if (ctx.previewMode === true) {
+    document.querySelectorAll('[data-remote-exec-only]').forEach(function(el){
+      el.hidden = true;
+    });
+    var brandRow = document.querySelector('.brand-row h1') || document.querySelector('header h1');
+    if (brandRow && !document.querySelector('.pr-preview-mode-pill')) {
+      var pill = document.createElement('span');
+      pill.className = 'pr-preview-mode-pill';
+      pill.textContent = 'Preview of PR #' + (ctx.prNumber || '?');
+      brandRow.appendChild(pill);
+    }
+    return;
+  }
+
+  // Reveal Run buttons. They render hidden (via the [hidden] attribute) so
+  // the static dashboard stays clean when opened in GitHub's file view.
+  // EXCEPT the two content-driven panels (#copilot-questions /
+  // #copilot-needs-input): those must stay hidden until their poller finds a
+  // real comment, otherwise they show as empty shells that appear to "ask for
+  // input" without saying what is needed.
+  document.querySelectorAll('[data-remote-exec-only]:not(#copilot-questions):not(#copilot-needs-input)').forEach(function(el){
+    el.hidden = false;
+  });
+
+  // Poll for Copilot questions / needs-input on load too — so if the current
+  // phase issue already has a paused-for-input comment, the panel populates
+  // with the real comment (what is needed) immediately, not only after the
+  // user triggers a phase from this page. Safe to call repeatedly (guarded).
+  startQuestionPolling();
+
+  function setState(phase, state, html){
+    var el = document.querySelector('[data-trigger-state="' + phase + '"]');
+    if (!el) return;
+    if (state) el.setAttribute('data-state', state); else el.removeAttribute('data-state');
+    el.innerHTML = html || '';
+  }
+
+  // -- Skill placeholder input collection --
+  // harness_inputs: list of {placeholder} names found in skill files at export time.
+  // Values are persisted to localStorage so a page reload doesn't force re-entry
+  // and a needs-input re-run can pre-fill the dialog for correction.
+  var harness_inputs = [];
+  var _INPUTS_KEY = 'hb-inputs-' + ctx.workspaceId;
+  var _inputValues = (function(){
+    try { return JSON.parse(localStorage.getItem(_INPUTS_KEY) || '{}'); } catch(e){ return {}; }
+  })();
+  function _saveInputs(){ try { localStorage.setItem(_INPUTS_KEY, JSON.stringify(_inputValues)); } catch(e){} }
+
+  // showInputsDialog(phase, btn)         — normal: only show unfilled inputs.
+  // showInputsDialog(phase, btn, true)   — rerun: show ALL inputs pre-filled so
+  //   the user can correct a wrong value (e.g. wrong spec_file on needs-input).
+  function showInputsDialog(phase, btn, rerun) {
+    // Build the list of fields to show. In rerun mode, always show everything
+    // so the user can review and correct; otherwise, only show what's missing.
+    var needed = [];
+    if (rerun) {
+      needed.push('__objective__');
+      harness_inputs.forEach(function(k){ needed.push(k); });
+    } else {
+      if (!_inputValues['__objective__']) needed.push('__objective__');
+      harness_inputs.forEach(function(k){ if (!_inputValues[k]) needed.push(k); });
+    }
+    if (!needed.length) { doTrigger(phase, btn); return; }
+
+    var dialog = document.getElementById('inputs-dialog');
+    var fieldsEl = document.getElementById('inputs-fields');
+    var form = document.getElementById('inputs-form');
+    if (!dialog || !fieldsEl || !form) { doTrigger(phase, btn); return; }
+
+    // Update dialog title to reflect re-run context
+    var h3 = dialog.querySelector('h3');
+    if (h3) h3.textContent = rerun ? 'Review & correct inputs for re-run' : 'Inputs required for this phase';
+
+    // Pre-fill fields with currently stored values so the user can see/change them
+    fieldsEl.innerHTML = needed.map(function(k){
+      var cur = _inputValues[k] ? escapeHtml(String(_inputValues[k])) : '';
+      if (k === '__objective__') {
+        return '<label>What should this run accomplish?' +
+          '<span class="input-sub">The task or feature for this pipeline — Copilot uses this instead of guessing.</span>' +
+          '<textarea name="__objective__" rows="3" placeholder="Describe the feature or task in your own words…" required>' + cur + '</textarea>' +
+          '</label>';
+      }
+      var label = k.replace(/_/g, ' ');
+      return '<label>' + escapeHtml(label) +
+        '<input name="' + escapeHtml(k) + '" type="text" value="' + cur + '" placeholder="' + escapeHtml(k) + '" required>' +
+        '</label>';
+    }).join('');
+
+    // Replace form submit handler each open so it closes over the right phase/btn.
+    var newForm = form.cloneNode(true);
+    form.parentNode.replaceChild(newForm, form);
+    newForm.addEventListener('submit', function(){
+      new FormData(newForm).forEach(function(v, k){ _inputValues[k] = String(v); });
+      _saveInputs();
+      doTrigger(phase, btn);
+    });
+
+    var newCancel = document.getElementById('inputs-cancel');
+    if (newCancel) newCancel.onclick = function(){ dialog.close(); };
+
+    dialog.showModal();
+  }
+
+  function _findGroup(phase) {
+    for (var g = 0; g < phaseGroups.length; g++) {
+      if (phaseGroups[g].indexOf(phase) >= 0) return phaseGroups[g];
+    }
+    return [phase];
+  }
+
+  function doTrigger(phase, btn){
+    var dialog = document.getElementById('inputs-dialog');
+    if (dialog && dialog.open) dialog.close();
+    var group = _findGroup(phase);
+    group.forEach(function(p){ _triggerOnePhase(p); });
+  }
+
+  function _triggerOnePhase(phase){
+    var phaseBtn = document.querySelector('#stepper button[data-phase="' + phase + '"]');
+    if (phaseBtn) phaseBtn.disabled = true;
+    setState(phase, 'pending', 'Creating Copilot issue…');
+    apiFetch(apiBase + '/github/trigger-phase', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        workspace_id: ctx.workspaceId,
+        phase: phase,
+        inputs: _inputValues,
+      })
+    }).then(function(resp){
+      return resp.json()
+        .then(function(body){ return { ok: resp.ok, status: resp.status, body: body }; })
+        .catch(function(){ return { ok: resp.ok, status: resp.status, body: {} }; });
+    }).then(function(r){
+      if (!r.ok) {
+        var msg = errText(r.body, 'Request failed');
+        if (r.status === 409) { setState(phase, 'blocked', '⚠ ' + msg); return; }
+        throw new Error(msg);
+      }
+      var workflow = (r.body && r.body.workflow) || '';
+      var hashIdx = workflow.indexOf('#');
+      var numStr = '';
+      if (hashIdx >= 0) {
+        var tail = workflow.slice(hashIdx + 1);
+        var i = 0;
+        while (i < tail.length && tail[i] >= '0' && tail[i] <= '9') i++;
+        numStr = tail.slice(0, i);
+      }
+      var issueUrl = numStr ? 'https://github.com/' + ctx.owner + '/' + ctx.repo + '/issues/' + numStr : null;
+      var link = numStr
+        ? '<a href="' + issueUrl + '" target="_blank" rel="noopener">issue #' + numStr + '</a>'
+        : workflow;
+      setState(phase, 'success', '✓ Copilot started · ' + link + ' — its PR will appear in Reviews.');
+      setRunning({ phase: phase, at: Date.now(), issueUrl: issueUrl });
+      loadReviews();
+      startQuestionPolling();
+    }).catch(function(err){
+      setState(phase, 'error', '✗ ' + (err && err.message ? err.message : 'Trigger failed'));
+    }).then(function(){
+      if (phaseBtn) phaseBtn.disabled = false;
+    });
+  }
+
+  // Phase triggering is driven by the Workspace toolbar's "Start: <phase>"
+  // control (WorkspacePreview), so the dashboard no longer wires its own
+  // per-phase trigger buttons or a proceed-to-next control. The
+  // showInputsDialog / doTrigger machinery is still used by the needs-input
+  // "Provide inputs & re-run" path below.
+
+  // ── Mid-phase Copilot question polling ────────────────────────────────────
+  // When Copilot posts a question on the phase issue mid-run, poll for it and
+  // surface it in the dashboard so the user doesn't need to check GitHub.
+  var _questionsTimer = null;
+
+  function startQuestionPolling(){
+    if (_questionsTimer) return;
+    _questionsTimer = setInterval(checkQuestions, 30000);
+    checkQuestions();
+  }
+
+  function stopQuestionPolling(){
+    if (_questionsTimer){ clearInterval(_questionsTimer); _questionsTimer = null; }
+    var sec = document.getElementById('copilot-questions');
+    if (sec) sec.hidden = true;
+  }
+
+  // Extract the phase key from an '[auto-pilot] needs-input phase=<key>' comment,
+  // validating it against the known stepper phases so we can re-open the exact
+  // inputs dialog. Handles 'phase=label/key' by preferring a segment that
+  // matches a real phase key.
+  function parseNeedsInputPhase(body){
+    var m = /phase=([^s,]+)/i.exec(body || '');
+    if (!m) return null;
+    var parts = m[1].split('/');
+    var order = phaseOrder();
+    for (var i = parts.length - 1; i >= 0; i--){
+      if (order.indexOf(parts[i]) !== -1) return parts[i];
+    }
+    return null;
+  }
+
+  function renderNeedsInput(items){
+    var sec = document.getElementById('copilot-needs-input');
+    if (!sec || !items.length) return;
+    var list = document.getElementById('needs-input-list');
+    if (list){
+      list.innerHTML = items.map(function(c){
+        var phase = parseNeedsInputPhase(c.body) || '';
+        var btn = phase
+          ? '<button type="button" class="btn-primary needs-input-provide" data-ni-phase="' + escapeHtml(phase) + '">Provide inputs &amp; re-run</button>'
+          : '';
+        return '<div class="needs-input-card">' +
+          '<span class="question-meta">' + escapeHtml(c.author) + ' &middot; ' + escapeHtml(c.created_at) + '</span>' +
+          '<div class="question-body">' + escapeHtml(c.body) + '</div>' +
+          btn +
+          '</div>';
+      }).join('');
+      list.querySelectorAll('.needs-input-provide').forEach(function(b){
+        b.addEventListener('click', function(){
+          var ph = b.getAttribute('data-ni-phase');
+          if (!ph) return;
+          var startBtn = document.querySelector('[data-trigger-phase="' + ph + '"]') || b;
+          // rerun=true: show all inputs pre-filled so user can correct wrong values
+          showInputsDialog(ph, startBtn, true);
+        });
+      });
+    }
+    sec.hidden = false;
+  }
+
+  // ── Structured questions ───────────────────────────────────────────────
+  // Copilot posts '[auto-pilot] question' with a fenced JSON body; the user
+  // answers via selectable controls and we post '[auto-pilot] answer id=<id>'
+  // so Copilot resumes the same run. No regex here — this bootstrap is emitted
+  // inside a TS template literal where backslashes are fragile, so all parsing
+  // uses plain string methods.
+  function lower(s){ return String(s == null ? '' : s).toLowerCase(); }
+  function hasMarker(body, verb){
+    // Tolerant match for an '[auto-pilot] <verb>' control marker. Accepts the
+    // canonical form plus cosmetic drift (extra spaces, '[ auto-pilot ]',
+    // '[auto pilot]', '[autopilot]', or surrounding markdown emphasis) so a
+    // stray typo never silently drops a signal. Plain string ops only — this
+    // runs inside a TS template literal where regex/backslashes are fragile.
+    var s = lower(body);
+    if (s.indexOf('[auto-pilot] ' + verb) !== -1) return true;
+    var n = s.split('*').join('').split(String.fromCharCode(96)).join('');
+    while (n.indexOf('  ') !== -1) n = n.split('  ').join(' ');
+    n = n.split('[ ').join('[').split(' ]').join(']');
+    n = n.split('[auto pilot]').join('[auto-pilot]').split('[autopilot]').join('[auto-pilot]');
+    return n.indexOf('[auto-pilot] ' + verb) !== -1;
+  }
+  function extractJsonBlock(body){
+    var s = String(body == null ? '' : body);
+    var start = s.indexOf('{');
+    var end = s.lastIndexOf('}');
+    if (start === -1 || end === -1 || end <= start) return null;
+    try { return JSON.parse(s.slice(start, end + 1)); }
+    catch (e) { return null; }
+  }
+  function parseStructuredQuestion(body){
+    if (!hasMarker(body, 'question')) return null;
+    var q = extractJsonBlock(body);
+    if (!q || q.id == null || q.query == null) return null;
+    var t = lower(q.type) || 'single-select';
+    if (t !== 'single-select' && t !== 'multi-select' && t !== 'text' && t !== 'boolean') t = 'single-select';
+    var opts = [];
+    if (Array.isArray(q.options)) {
+      q.options.forEach(function(o){
+        if (o && o.value != null) opts.push({ label: String(o.label != null ? o.label : o.value), value: String(o.value) });
+      });
+    }
+    if ((t === 'single-select' || t === 'multi-select') && !opts.length) return null;
+    return { id: String(q.id), query: String(q.query), type: t, options: opts, allowFreeform: !!q.allowFreeform };
+  }
+  function answeredQuestionIds(comments){
+    var ids = {};
+    comments.forEach(function(c){
+      if (!hasMarker(c.body, 'answer')) return;
+      var parsed = extractJsonBlock(c.body);
+      if (parsed && parsed.id != null) { ids[String(parsed.id)] = true; return; }
+      var s = String(c.body || '');
+      var at = s.indexOf('id=');
+      if (at === -1) return;
+      var tail = s.slice(at + 3), id = '';
+      for (var k = 0; k < tail.length; k++){
+        var ch = tail.charAt(k);
+        if (ch === ' ' || ch === ',' || ch === '\n' || ch === '\r') break;
+        id += ch;
+      }
+      if (id) ids[id] = true;
+    });
+    return ids;
+  }
+  function renderStructuredCard(q){
+    var name = 'qopt-' + q.id;
+    var controls = '';
+    if (q.type === 'single-select' || q.type === 'boolean') {
+      var ropts = q.type === 'boolean' ? [{label:'Yes',value:'yes'},{label:'No',value:'no'}] : q.options;
+      ropts.forEach(function(o){
+        controls += '<label class="q-option"><input type="radio" name="' + escapeHtml(name) + '" value="' + escapeHtml(o.value) + '"><span>' + escapeHtml(o.label) + '</span></label>';
+      });
+    } else if (q.type === 'multi-select') {
+      q.options.forEach(function(o){
+        controls += '<label class="q-option"><input type="checkbox" value="' + escapeHtml(o.value) + '"><span>' + escapeHtml(o.label) + '</span></label>';
+      });
+    }
+    var freeform = (q.type === 'text' || q.allowFreeform)
+      ? '<textarea class="q-freeform" rows="2" placeholder="' + (q.type === 'text' ? 'Your answer' : 'Other (optional)') + '"></textarea>'
+      : '';
+    return '<div class="question-card q-structured" data-qid="' + escapeHtml(q.id) + '" data-qtype="' + escapeHtml(q.type) + '">' +
+      '<div class="question-body">' + escapeHtml(q.query) + '</div>' +
+      (controls ? '<div class="q-options">' + controls + '</div>' : '') +
+      freeform +
+      '<div class="q-submit-row"><button type="button" class="btn-primary q-submit">Submit answer</button><span class="q-state" aria-live="polite"></span></div>' +
+    '</div>';
+  }
+  function collectAnswer(card, q){
+    var freeEl = card.querySelector('.q-freeform');
+    var freeVal = freeEl ? String(freeEl.value || '').trim() : '';
+    if (q.type === 'text') {
+      if (!freeVal) return null;
+      return { value: freeVal, label: freeVal };
+    }
+    if (q.type === 'multi-select') {
+      var vals = [], labels = [];
+      card.querySelectorAll('.q-options input:checked').forEach(function(inp){
+        vals.push(inp.value);
+        var sp = inp.parentNode.querySelector('span');
+        labels.push(sp ? sp.textContent : inp.value);
+      });
+      if (freeVal) { vals.push(freeVal); labels.push(freeVal); }
+      if (!vals.length) return null;
+      return { value: vals, label: labels.join(', ') };
+    }
+    var sel = card.querySelector('.q-options input:checked');
+    if (sel) { var sp2 = sel.parentNode.querySelector('span'); return { value: sel.value, label: sp2 ? sp2.textContent : sel.value }; }
+    if (freeVal) return { value: freeVal, label: freeVal };
+    return null;
+  }
+  function wireStructuredCards(list, structured, totalStructured){
+    var byId = {};
+    structured.forEach(function(q){ byId[q.id] = q; });
+    list.querySelectorAll('.q-structured').forEach(function(card){
+      var btn = card.querySelector('.q-submit');
+      if (!btn || btn.getAttribute('data-wired')) return;
+      btn.setAttribute('data-wired', '1');
+      btn.addEventListener('click', function(){
+        var q = byId[card.getAttribute('data-qid')];
+        if (!q) return;
+        var st = card.querySelector('.q-state');
+        var ans = collectAnswer(card, q);
+        if (!ans) { if (st) st.textContent = 'Please choose an answer'; return; }
+        btn.disabled = true;
+        if (st) st.textContent = 'Sending…';
+        var payload = { id: q.id, value: ans.value, label: ans.label };
+        var commentBody = '[auto-pilot] answer id=' + q.id + '\n\n```json\n' + JSON.stringify(payload) + '\n```';
+        apiFetch(apiBase + '/github/issue-comment', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ workspace_id: ctx.workspaceId, body: commentBody }),
+        }).then(function(r){
+          if (!r.ok) throw new Error('x');
+          if (st) st.textContent = 'Answer sent ✓';
+          card.classList.add('q-answered');
+          btn.textContent = 'Answered';
+          if (totalStructured > 0 && list.querySelectorAll('.q-structured.q-answered').length >= totalStructured) {
+            var resumeRow = document.getElementById('questions-resume-row');
+            if (resumeRow) resumeRow.hidden = false;
+          }
+        }).catch(function(){
+          if (st) st.textContent = 'Error — try again';
+          btn.disabled = false;
+        });
+      });
+    });
+  }
+  function renderQuestions(structured, freeText){
+    var sec = document.getElementById('copilot-questions');
+    if (!sec) return;
+    var list = document.getElementById('questions-list');
+    var replyBox = sec.querySelector('.questions-reply');
+    if (!structured.length && !freeText.length) { sec.hidden = true; return; }
+    var html = '';
+    structured.forEach(function(q){ html += renderStructuredCard(q); });
+    freeText.forEach(function(c){
+      html += '<div class="question-card">' +
+        '<span class="question-meta">' + escapeHtml(c.author) + ' &middot; ' + escapeHtml(c.created_at) + '</span>' +
+        '<div class="question-body">' + escapeHtml(c.body) + '</div>' +
+      '</div>';
+    });
+    if (list) { list.innerHTML = html; wireStructuredCards(list, structured, structured.length); }
+    // The shared free-text reply box only applies to free-text questions.
+    if (replyBox) replyBox.style.display = freeText.length ? '' : 'none';
+    sec.hidden = false;
+  }
+
+  var _lastKnownPhase = '';
+  function checkQuestions(){
+    apiFetch(apiBase + '/github/phase-questions?workspace_id=' + encodeURIComponent(ctx.workspaceId), {
+      headers: { 'Accept': 'application/json' },
+    }).then(function(r){ return r.json(); })
+    .then(function(data){
+      if (data && data.phase) _lastKnownPhase = data.phase;
+      var comments = (data && data.comments) || [];
+      if (!comments.length) return;
+      // Route bot comments: 'needs-input' -> its own re-run panel; structured
+      // '[auto-pilot] question' -> dynamic option controls; anything else ->
+      // free-text question card. Questions already answered (a matching
+      // '[auto-pilot] answer id=<id>' exists) are dropped.
+      var answered = answeredQuestionIds(comments);
+      var needsInput = [], structured = [], freeText = [];
+      comments.forEach(function(c){
+        if (hasMarker(c.body, 'needs-input')) { needsInput.push(c); return; }
+        if (hasMarker(c.body, 'answer')) return;
+        var q = parseStructuredQuestion(c.body || '');
+        if (q) { if (!answered[q.id]) structured.push(q); return; }
+        freeText.push(c);
+      });
+      renderNeedsInput(needsInput);
+      renderQuestions(structured, freeText);
+    }).catch(function(){ /* best-effort */ });
+  }
+
+  // Wire dismiss button
+  (function(){
+    var dismissBtn = document.getElementById('questions-dismiss');
+    if (dismissBtn) dismissBtn.onclick = function(){
+      var sec = document.getElementById('copilot-questions');
+      if (sec) sec.hidden = true;
+    };
+    var niDismissBtn = document.getElementById('needs-input-dismiss');
+    if (niDismissBtn) niDismissBtn.onclick = function(){
+      var sec = document.getElementById('copilot-needs-input');
+      if (sec) sec.hidden = true;
+    };
+    var resumeBtn = document.getElementById('questions-resume-btn');
+    var resumeState = document.getElementById('questions-resume-state');
+    if (resumeBtn) resumeBtn.onclick = function(){
+      if (!_lastKnownPhase) { if (resumeState) resumeState.textContent = 'No active phase — refresh and try again.'; return; }
+      resumeBtn.disabled = true;
+      if (resumeState) resumeState.textContent = 'Resuming…';
+      apiFetch(apiBase + '/github/trigger-phase', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ workspace_id: ctx.workspaceId, phase: _lastKnownPhase, inputs: {} }),
+      }).then(function(r){ return r.json().then(function(j){ return { ok: r.ok, j: j }; }); })
+      .then(function(res){
+        if (!res.ok) {
+          if (resumeState) resumeState.textContent = errText(res.j, 'Error — try again');
+          resumeBtn.disabled = false;
+        } else {
+          if (resumeState) resumeState.textContent = 'Phase resumed ✓ Copilot is working…';
+          var sec = document.getElementById('copilot-questions');
+          if (sec) sec.hidden = true;
+          startQuestionPolling();
+        }
+      }).catch(function(){
+        if (resumeState) resumeState.textContent = 'Error — try again';
+        resumeBtn.disabled = false;
+      });
+    };
+    var replyBtn = document.getElementById('questions-reply-btn');
+    var replyState = document.getElementById('questions-reply-state');
+    if (replyBtn) replyBtn.onclick = function(){
+      var body = (document.getElementById('questions-reply-body') || {}).value || '';
+      if (!body.trim()) return;
+      replyBtn.disabled = true;
+      if (replyState) replyState.textContent = 'Sending…';
+      apiFetch(apiBase + '/github/issue-comment', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ workspace_id: ctx.workspaceId, body: body }),
+      }).then(function(r){
+        if (!r.ok) throw new Error('Failed');
+        if (replyState) replyState.textContent = 'Replied ✓';
+        var ta = document.getElementById('questions-reply-body');
+        if (ta) ta.value = '';
+        setTimeout(function(){ if (replyState) replyState.textContent = ''; }, 3000);
+      }).catch(function(){
+        if (replyState) replyState.textContent = 'Error — try again';
+      }).then(function(){
+        replyBtn.disabled = false;
+      });
+    };
+  })();
+
+  // ── Reviews panel ─────────────────────────────────────────────────────
+  // Open Copilot PRs for this workspace. Refreshes on first load and on
+  // every 'review-changed' postMessage from the parent (sent by
+  // WorkspacePreview when the SSE channel delivers an event).
+
+  // Inline copy — this IIFE is emitted as an inline <script>; module-level escapeHtml is unavailable here.
+  function escapeHtml(s){
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  // ── Phase 4 helpers ──────────────────────────────────────────────────────
+  // Sticky guided-panel messages keyed by PR number, re-applied after the
+  // wholesale re-render loadReviews() does — so "merged" / "sent to Copilot" /
+  // "merge blocked" don't vanish on the next SSE-triggered refresh (UX#7).
+  var stickyGuided = {};
+  function persistGuided(card, tone, msg){
+    var pr = Number(card.getAttribute('data-pr'));
+    stickyGuided[pr] = { tone: tone, msg: msg };
+    renderGuidedPanel(card, tone, msg, '');
+  }
+
+  // Persisted "which phase Copilot is running" — survives iframe reloads via
+  // localStorage on the same-origin dashboard (UX#2/#4).
+  var RUNNING_KEY = 'hb-running-' + ctx.workspaceId;
+  function getRunning(){ try { return JSON.parse(localStorage.getItem(RUNNING_KEY) || 'null'); } catch (e) { return null; } }
+  function setRunning(v){ try { if (v) { localStorage.setItem(RUNNING_KEY, JSON.stringify(v)); } else { localStorage.removeItem(RUNNING_KEY); } } catch (e) { /* storage blocked */ } }
+
+  // Phase order + status read from the stepper DOM (buttons carry data-step +
+  // data-phase; body carries data-status-<phase>). Used for frontier ordering.
+  function phaseOrder(){
+    var out = [];
+    document.querySelectorAll('#stepper button[data-phase]').forEach(function(b){
+      out[Number(b.getAttribute('data-step'))] = b.getAttribute('data-phase');
+    });
+    return out.filter(function(x){ return x != null; });
+  }
+  function phaseIndex(key){ var i = phaseOrder().indexOf(key); return i < 0 ? 999 : i; }
+  function phaseStatus(key){ return document.body.getAttribute('data-status-' + key) || 'pending'; }
+
+  // Workspace-level "Copilot is working…" strip above the PR list. Cleared once
+  // the running phase's PR appears or the phase completes.
+  var _stripTimer = null;
+  function updateRunningStrip(prs){
+    var section = document.getElementById('reviews-section');
+    if (!section) return;
+    var strip = document.getElementById('pipeline-strip');
+    var running = getRunning();
+    if (running) {
+      var hasPr = (prs || []).some(function(p){ return p.phase === running.phase; });
+      var st = phaseStatus(running.phase);
+      if (hasPr || st === 'done' || st === 'approved') { setRunning(null); running = null; }
+    }
+    // Sync stepper button data-running attribute
+    document.querySelectorAll('#stepper button').forEach(function(b){ b.removeAttribute('data-running'); });
+    if (running) {
+      var rb = document.querySelector('#stepper button[data-step="' + running.phase + '"]');
+      if (rb) rb.setAttribute('data-running', 'true');
+    }
+    if (!running) {
+      if (strip) strip.remove();
+      if (_stripTimer) { clearInterval(_stripTimer); _stripTimer = null; }
+      return;
+    }
+    if (!strip) {
+      strip = document.createElement('div');
+      strip.id = 'pipeline-strip';
+      strip.className = 'pipeline-strip';
+      section.insertBefore(strip, document.getElementById('reviews-list'));
+    }
+    // Live elapsed-time counter: refresh every second
+    if (_stripTimer) { clearInterval(_stripTimer); _stripTimer = null; }
+    var _running = running; // capture for closure
+    function refreshStrip(){
+      var el = document.getElementById('pipeline-strip');
+      if (!el) { clearInterval(_stripTimer); _stripTimer = null; return; }
+      var elapsed = Math.floor((Date.now() - (_running.at || 0)) / 1000);
+      var mins = Math.floor(elapsed / 60), secs = elapsed % 60;
+      var elapsedStr = mins > 0 ? (mins + 'm ' + secs + 's') : (secs + 's');
+      var linkHtml = _running.issueUrl
+        ? ' · <a href="' + escapeHtml(_running.issueUrl) + '" target="_blank" rel="noopener">View issue ↗</a>'
+        : '';
+      el.innerHTML = '<span class="spin">⚙</span> <span>Copilot is working on <strong>'
+        + escapeHtml(_running.phase) + '</strong> (' + elapsedStr + ')' + linkHtml + '…</span>';
+    }
+    refreshStrip();
+    _stripTimer = setInterval(refreshStrip, 1000);
+  }
+
+  function timeAgo(iso){
+    if (!iso) return '';
+    var diff = Math.floor((Date.now() - new Date(iso).getTime()) / 1000);
+    if (diff < 60) return 'just now';
+    if (diff < 3600) return Math.floor(diff / 60) + 'm ago';
+    if (diff < 86400) return Math.floor(diff / 3600) + 'h ago';
+    return Math.floor(diff / 86400) + 'd ago';
+  }
+
+  function renderReviews(prs){
+    var list = document.getElementById('reviews-list');
+    var count = document.getElementById('reviews-count');
+    if (count) count.textContent = String((prs && prs.length) || 0);
+    if (!list) return;
+    if (!prs || prs.length === 0) {
+      // Friendly empty state. Pulses softly when any phase trigger is
+      // in-flight so the user knows Copilot is on its way.
+      var anyPending = !!document.querySelector('[data-trigger-state][data-state="pending"]') || !!getRunning();
+      list.innerHTML =
+        '<div class="reviews-empty' + (anyPending ? ' pulsing' : '') + '">'
+        + '<span class="sparkle">✨</span>'
+        + '<span>' + (anyPending
+            ? 'Copilot is working on it… the first PR will appear here.'
+            : 'Nothing to review yet. Once you run a phase, Copilot’s PR will appear here.') + '</span>'
+        + '</div>';
+      updateRunningStrip(prs);
+      return;
+    }
+    // Order by pipeline phase; drop sticky feedback for PRs that are gone.
+    var present = {};
+    prs.forEach(function(p){ present[p.pr_number] = true; });
+    Object.keys(stickyGuided).forEach(function(k){ if (!present[k]) delete stickyGuided[k]; });
+    prs = prs.slice().sort(function(a, b){ return phaseIndex(a.phase) - phaseIndex(b.phase); });
+    // Frontier = earliest-phase PR not yet approved — the one to act on next.
+    var frontierPr = null;
+    for (var fi = 0; fi < prs.length; fi++) {
+      if (String(prs[fi].review_decision || '').toUpperCase() !== 'APPROVED') { frontierPr = prs[fi].pr_number; break; }
+    }
+    list.innerHTML = prs.map(function(pr){
+      // ── Plain-language copy ─────────────────────────────────────────────
+      // Strip the "[Copilot] " prefix from the title; tuck the raw title
+      // into title="" for power users hovering. Author "copilot-swe-agent[bot]"
+      // becomes just "Copilot" everywhere.
+      var rawTitle = String(pr.title || '');
+      var friendlyTitle = rawTitle.replace(/^s*[Copilot]s*/i, '');
+      // Readiness — Copilot opens its PR as a DRAFT and works in it; it marks
+      // the PR ready-for-review (and posts an "[auto-pilot] … done" comment)
+      // only when the phase is complete. Until then the PR is NOT handed back
+      // to the user, so the review actions must stay hidden — otherwise a
+      // reviewer can approve/merge a half-built draft.
+      var isDraft = pr.draft === true;
+      var cpDone = pr.copilot_done === true;
+      var cpBlocked = pr.copilot_blocked === true;
+      var filesChanged = (typeof pr.files_changed === 'number') ? pr.files_changed : 0;
+      // "Handed back to the user" = un-draft OR the [auto-pilot] done comment OR
+      // it has already committed files (Copilot doesn't always un-draft/comment;
+      // a just-opened empty draft with 0 files stays "working"). Never ready
+      // while blocked.
+      var ready = !cpBlocked && ((!isDraft) || cpDone || filesChanged > 0);
+      // Status pill — blocked/working take precedence over the review decision.
+      var decision = String(pr.review_decision || '').toUpperCase();
+      var statusLabel = 'Waiting for your review';
+      var statusTone = 'waiting';
+      if (decision === 'APPROVED') { statusLabel = 'Approved'; statusTone = 'approved'; }
+      else if (decision === 'CHANGES_REQUESTED' || decision === 'REQUEST_CHANGES') {
+        statusLabel = 'Changes requested'; statusTone = 'changes';
+      }
+      else if (cpBlocked) { statusLabel = 'Blocked — needs input'; statusTone = 'changes'; }
+      else if (!ready) { statusLabel = 'Copilot is working…'; statusTone = 'waiting'; }
+      var statusPill =
+        '<span class="pr-status-pill" data-tone="' + statusTone + '">' + escapeHtml(statusLabel) + '</span>';
+      var phaseChip = pr.phase
+        ? '<span class="pr-phase-chip">Phase: ' + escapeHtml(pr.phase) + '</span>'
+        : '';
+      var commentsHtml = (pr.comments && pr.comments.length)
+        ? '<div class="pr-comments">' + pr.comments.map(function(c){
+            var author = String(c.author || '').replace(/^copilot-swe-agent[bot]$/, 'Copilot');
+            return '<div class="pr-comment">'
+              + '<span class="author">' + escapeHtml(author) + ':</span> '
+              + '<span class="body">' + escapeHtml(c.body) + '</span>'
+              + '</div>';
+          }).join('') + '</div>'
+        : '';
+      var isFrontier = pr.pr_number === frontierPr;
+      // Actions are gated on readiness so the reviewer can only act once the PR
+      // is genuinely handed back:
+      //   • ready  → full controls (Approve & merge / Needs changes / More)
+      //   • blocked → reply only (respond to the blocker; no approve/merge)
+      //   • working → no actions, just a note explaining why
+      var actions;
+      if (ready) {
+        actions = ''
+          + '<div class="pr-actions">'
+          +   '<textarea data-pr-body placeholder="Optional message (required when requesting changes)"></textarea>'
+          +   '<button type="button" class="pr-btn primary" data-pr-action="APPROVE_AND_MERGE">Approve &amp; merge</button>'
+          +   '<button type="button" class="pr-btn secondary" data-pr-action="REQUEST_CHANGES">Needs changes</button>'
+          +   '<details class="pr-more">'
+          +     '<summary>More ▾</summary>'
+          +     '<div class="pr-more-menu">'
+          +       '<button type="button" class="pr-btn" data-pr-action="APPROVE">Approve only (don’t merge yet)</button>'
+          +       '<button type="button" class="pr-btn" data-pr-action="REPLY">Reply with a comment</button>'
+          +     '</div>'
+          +   '</details>'
+          +   '<div class="pr-feedback" data-pr-feedback></div>'
+          + '</div>';
+      } else if (cpBlocked) {
+        actions = ''
+          + '<div class="pr-actions">'
+          +   '<textarea data-pr-body placeholder="Reply to Copilot about the blocker…"></textarea>'
+          +   '<button type="button" class="pr-btn secondary" data-pr-action="REPLY">Reply</button>'
+          +   '<div class="pr-feedback" data-pr-feedback></div>'
+          + '</div>';
+      } else {
+        // Draft / still working — no approve/merge until Copilot hands it back.
+        actions = ''
+          + '<div class="pr-actions">'
+          +   '<div style="font-size:12px;opacity:.7;padding:6px 2px;">'
+          +     '⏳ Copilot is still working on this. Review actions appear once it marks the PR ready for review.'
+          +   '</div>'
+          + '</div>';
+      }
+      return ''
+        + '<div class="pr-card' + (isFrontier ? ' frontier' : ' dimmed') + '" data-pr="' + pr.pr_number + '" data-phase="' + escapeHtml(pr.phase) + '">'
+        +   (isFrontier ? '<div class="pr-next-action">Next action</div>' : '')
+        +   '<div class="pr-title-row">'
+        +     '<span class="pr-title" title="' + escapeHtml(rawTitle) + '">'
+        +       '<a href="' + escapeHtml(pr.html_url) + '" target="_blank" rel="noopener">'
+        +         escapeHtml(friendlyTitle)
+        +       '</a>'
+        +     '</span>'
+        +     phaseChip
+        +     statusPill
+        +   '</div>'
+        +   (pr.phase ? '<div class="pr-meta">PR #' + pr.pr_number + (pr.created_at ? ' · opened ' + timeAgo(pr.created_at) : '') + '</div>' : '')
+        +   commentsHtml
+        +   actions
+        + '</div>';
+    }).join('');
+
+    // All-phases-done completion banner — also stop question polling
+    var allDone = phaseOrder().every(function(k){ var s = phaseStatus(k); return s === 'done' || s === 'approved'; });
+    if (allDone) stopQuestionPolling();
+    var existingBanner = document.getElementById('pipeline-done-banner');
+    if (allDone && !existingBanner) {
+      var banner = document.createElement('div');
+      banner.id = 'pipeline-done-banner';
+      banner.className = 'pipeline-done-banner';
+      banner.innerHTML = '<span>&#10003;</span> All phases complete — pipeline finished!';
+      var sec = document.getElementById('reviews-section');
+      if (sec) sec.insertBefore(banner, document.getElementById('reviews-list'));
+    } else if (!allDone && existingBanner) {
+      existingBanner.remove();
+    }
+
+    list.querySelectorAll('.pr-card').forEach(function(card){
+      card.querySelectorAll('[data-pr-action]').forEach(function(btn){
+        btn.addEventListener('click', function(){
+          var action = btn.getAttribute('data-pr-action');
+          var pr = Number(card.getAttribute('data-pr'));
+          var bodyEl = card.querySelector('[data-pr-body]');
+          var body = (bodyEl && bodyEl.value || '').trim();
+          // Close the "More" popover if the click came from inside it so
+          // the menu doesn't stay open after submission.
+          var moreEl = card.querySelector('details.pr-more');
+          if (moreEl) moreEl.removeAttribute('open');
+          submitPrAction(pr, action, body, card);
+        });
+      });
+      // Re-apply any sticky guided message this PR carried before the re-render.
+      var prNum = Number(card.getAttribute('data-pr'));
+      var sg = stickyGuided[prNum];
+      if (sg) renderGuidedPanel(card, sg.tone, sg.msg, '');
+    });
+    updateRunningStrip(prs);
+  }
+
+  function setPrFeedback(card, state, text){
+    var el = card.querySelector('[data-pr-feedback]');
+    if (!el) return;
+    if (state) el.setAttribute('data-state', state); else el.removeAttribute('data-state');
+    el.textContent = text || '';
+  }
+
+  // Replace the inline feedback line with a prominent guided panel that
+  // carries the next-step CTA after a successful approve/merge or request-
+  // changes action. This is the core "guided next-step" UX promise.
+  function renderGuidedPanel(card, tone, msg, ctaHtml){
+    var actions = card.querySelector('.pr-actions');
+    if (!actions) return;
+    var existing = card.querySelector('[data-pr-guided]');
+    if (existing) existing.remove();
+    var panel = document.createElement('div');
+    panel.className = 'pr-guided';
+    panel.setAttribute('data-pr-guided', '');
+    if (tone) panel.setAttribute('data-tone', tone);
+    var icon = tone === 'success' ? '✓' : (tone === 'error' ? '✗' : '⏳');
+    panel.innerHTML = '<span class="msg"><span class="icon">' + icon + '</span> ' + msg + '</span>' + (ctaHtml || '');
+    actions.appendChild(panel);
+  }
+
+  function submitPrAction(prNumber, action, body, card){
+    if (action === 'REQUEST_CHANGES' && !body) {
+      setPrFeedback(card, 'error', 'Please describe what needs to change so Copilot can revise.');
+      var bodyEl = card.querySelector('[data-pr-body]');
+      if (bodyEl) bodyEl.focus();
+      return;
+    }
+    var btns = card.querySelectorAll('[data-pr-action]');
+    btns.forEach(function(b){ b.disabled = true; });
+
+    // APPROVE_AND_MERGE is a UI-only action; on the wire it is an APPROVE
+    // review with merge:true so the backend squash-merges in the same
+    // round-trip.
+    var withMerge = action === 'APPROVE_AND_MERGE';
+    var wireEvent = withMerge ? 'APPROVE' : action;
+    var pendingMsg;
+    if (withMerge) pendingMsg = 'Approving and merging…';
+    else if (action === 'REQUEST_CHANGES') pendingMsg = 'Sending feedback to Copilot…';
+    else if (action === 'REPLY') pendingMsg = 'Posting your reply…';
+    else pendingMsg = 'Approving…';
+    setPrFeedback(card, 'pending', pendingMsg);
+
+    var isReplyOnly = wireEvent === 'REPLY';
+    // "Needs changes" submits a REQUEST_CHANGES review (so the PR's
+    // review_decision reflects the state on GitHub) AND posts a single
+    // @copilot comment that actually wakes the coding agent to revise. The
+    // review body deliberately omits @copilot so Copilot isn't triggered
+    // twice for one request; the lone @copilot trigger lives in the comment.
+    if (action === 'REQUEST_CHANGES') {
+      var reviewBody = { workspace_id: ctx.workspaceId, pr_number: prNumber, event: 'REQUEST_CHANGES', body: '[auto-pilot] revise\n\n' + body, merge: false };
+      // NOTE: this entire bootstrap is emitted inside a TS template literal, so
+      // a single-backslash \n would be baked as a real newline and break the
+      // inline <script> with "Invalid or unexpected token". Keep \n\n.
+      var commentBody = { workspace_id: ctx.workspaceId, pr_number: prNumber, body: '@copilot [auto-pilot] revise=' + (card.getAttribute('data-phase') || '') + '\n\n' + body };
+      apiFetch(apiBase + '/github/pr-review', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(reviewBody),
+      }).then(function(resp){
+        return resp.json().then(function(b){ return { ok: resp.ok, body: b }; });
+      }).then(function(r){
+        if (!r.ok) throw new Error(errText(r.body, 'Submit failed'));
+        return apiFetch(apiBase + '/github/pr-comment', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(commentBody),
+        });
+      }).then(function(resp2){
+        // Comment-post errors are non-fatal — the review is the canonical
+        // signal; comment is supplementary for Copilot's watcher.
+        var bodyEl2 = card.querySelector('[data-pr-body]');
+        if (bodyEl2) bodyEl2.value = '';
+        persistGuided(card, 'pending',
+          'Sent to Copilot. Revisions usually arrive in a minute.');
+        loadReviews();
+      }).catch(function(err){
+        renderGuidedPanel(card, 'error', escapeHtml(err && err.message ? err.message : 'Submit failed'), '');
+        btns.forEach(function(b){ b.disabled = false; });
+      });
+      return;
+    }
+
+    var url = apiBase + (isReplyOnly ? '/github/pr-comment' : '/github/pr-review');
+    var payload = isReplyOnly
+      ? { workspace_id: ctx.workspaceId, pr_number: prNumber, body: '@copilot ' + body }
+      : { workspace_id: ctx.workspaceId, pr_number: prNumber, event: wireEvent, body: body, merge: withMerge };
+
+    fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    }).then(function(resp){
+      return resp.json().then(function(b){ return { ok: resp.ok, body: b }; });
+    }).then(function(r){
+      if (!r.ok) throw new Error(errText(r.body, 'Request failed'));
+      var bodyEl = card.querySelector('[data-pr-body]');
+      if (bodyEl) bodyEl.value = '';
+      if (withMerge) {
+        if (r.body && r.body.merged) {
+          persistGuided(card, 'success',
+            'Merged to main. Start the next phase from its panel above when you’re ready.');
+          // Scroll to and reveal the next pending phase in the stepper
+          var _order = phaseOrder();
+          var _mergedPhase = String(card.getAttribute('data-phase') || '');
+          var _mergedIdx = _order.indexOf(_mergedPhase);
+          for (var _ni = _mergedIdx + 1; _ni < _order.length; _ni++) {
+            var _nk = _order[_ni];
+            if (phaseStatus(_nk) === 'pending') {
+              var _nb = document.querySelector('#stepper button[data-step="' + _nk + '"]');
+              if (_nb) setTimeout(function(b){ b.click(); b.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 600, _nb);
+              break;
+            }
+          }
+        } else if (r.body && r.body.merge_error) {
+          persistGuided(card, 'error',
+            'Approved, but the merge is blocked — phase NOT advanced. ' + escapeHtml(r.body.merge_error));
+          btns.forEach(function(b){ b.disabled = false; });
+        } else {
+          persistGuided(card, 'success', 'Approved (merge was skipped).');
+          btns.forEach(function(b){ b.disabled = false; });
+        }
+      } else if (isReplyOnly) {
+        setPrFeedback(card, 'success', '✓ Reply posted.');
+        btns.forEach(function(b){ b.disabled = false; });
+      } else {
+        setPrFeedback(card, 'success', '✓ Approved. Click Approve & merge when ready.');
+        btns.forEach(function(b){ b.disabled = false; });
+      }
+      // SSE will push a refresh; trigger one immediately so the list updates.
+      loadReviews();
+    }).catch(function(err){
+      setPrFeedback(card, 'error', '✗ ' + (err && err.message ? err.message : 'Submit failed'));
+      btns.forEach(function(b){ b.disabled = false; });
+    });
+  }
+
+  var reloadingReviews = false;
+  function loadReviews(){
+    if (reloadingReviews) return;
+    reloadingReviews = true;
+    apiFetch(apiBase + '/github/reviews?workspace_id=' + encodeURIComponent(ctx.workspaceId), {
+      headers: { 'Accept': 'application/json' },
+    }).then(function(resp){
+      if (!resp.ok) throw new Error('HTTP ' + resp.status);
+      return resp.json();
+    }).then(function(data){
+      renderReviews((data && data.prs) || []);
+    }).catch(function(err){
+      var list = document.getElementById('reviews-list');
+      if (list) {
+        list.innerHTML =
+          '<div class="reviews-empty" data-tone="error">'
+          + '<span>Couldn’t load reviews: ' + escapeHtml(err && err.message) + '</span>'
+          + '<button type="button" class="pr-btn" data-reviews-retry>Retry</button>'
+          + '</div>';
+        var rb = list.querySelector('[data-reviews-retry]');
+        if (rb) rb.addEventListener('click', function(){ loadReviews(); });
+      }
+      // Auto-retry with a gentle backoff so a transient blip self-heals without
+      // the user clicking. The reloadingReviews guard prevents pile-ups.
+      setTimeout(function(){ loadReviews(); }, 10000);
+    }).then(function(){
+      reloadingReviews = false;
+    });
+  }
+
+  // Parent (WorkspacePreview) forwards SSE events here via postMessage. Both
+  // reload the PR list (comments / review state may have changed). The PR
+  // dashboard preview itself lives in the parent's main iframe, which the
+  // parent remounts on 'pr-updated' directly — nothing to do here for it.
+  window.addEventListener('message', function(ev){
+    if (ev.origin !== window.location.origin) return;
+    var data = ev.data;
+    if (!data) return;
+    if (data.type === 'review-changed' || data.type === 'pr-updated') loadReviews();
+    if (data.type === 'question-posted') checkQuestions();
+  });
+
+  loadReviews();
+})();
+</script>
+</body>
+</html>
